@@ -121,6 +121,13 @@ button:disabled{opacity:.5}
         <p class="hint">التغيير يوصل للتطبيق خلال 30 ثانية تقريباً. عند الإيقاف أو التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف) وتظهر للمستخدم شاشة بالرسالة. ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
         <button id="saveState">حفظ</button>
         <div class="msg" id="setMsg"></div>
+
+        <!-- منطقة للأدمن الرئيسي فقط (مخفية افتراضياً) -->
+        <div id="dangerBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+          <button class="bad" id="delTransfers">حذف أكواد نقل البيانات</button>
+          <p class="hint">يحذف كل أكواد نقل البيانات (transfers) من Firebase نهائياً ولا يمكن التراجع. متاح للأدمن الرئيسي فقط.</p>
+          <div class="msg" id="trMsg"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -130,6 +137,10 @@ button:disabled{opacity:.5}
 const $ = id => document.getElementById(id);
 const S = { db:'', key:'', email:'', pass:'', token:'' };
 const BASE = '/BadBoyKick';
+/* الأدمن الرئيسي فقط: اكتبي هنا إيميل حسابك الأساسي في Firebase */
+const MAIN_ADMIN_EMAIL = 'PUT_MAIN_ADMIN_EMAIL_HERE';
+const TRANSFERS_PATH = BASE + '/transfers';   // غيّريه لو عقدة transfers في مكان آخر
+function isMainAdmin() { return !!S.email && S.email.trim().toLowerCase() === MAIN_ADMIN_EMAIL.trim().toLowerCase(); }
 
 /* ---------- حفظ بيانات غير حساسة محلياً ---------- */
 ['key','email'].forEach(k => { const v = localStorage.getItem('bbk_'+k); if (v) $(k).value = v; });
@@ -159,6 +170,7 @@ $('loginBtn').onclick = async () => {
     await login(false);
     ['db','key','email'].forEach(k => localStorage.setItem('bbk_'+k, S[k]));
     $('loginCard').classList.add('hide'); $('app').classList.remove('hide');
+    $('dangerBox').classList.toggle('hide', !isMainAdmin());
     loadSettings();
   } catch (e) {
     say('loginMsg', 'تعذر الدخول: ' + e.message + ' (تأكد من الإيميل وكلمة السر والـ API Key)');
@@ -309,6 +321,21 @@ $('saveState').onclick = async () => {
     await api('PUT', BASE + '/settings/app_state', { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked });
     say('setMsg', 'تم الحفظ — يوصل للتطبيق خلال 30 ثانية', true);
   } catch (e) { say('setMsg', e.message); }
+};
+
+/* ---------- حذف أكواد نقل البيانات (الأدمن الرئيسي فقط) ---------- */
+$('delTransfers').onclick = async () => {
+  if (!isMainAdmin()) return say('trMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
+  $('delTransfers').disabled = true; say('trMsg', 'جاري الفحص...', true);
+  try {
+    const ex = await api('GET', TRANSFERS_PATH, undefined, 'shallow=true');
+    const n = ex ? Object.keys(ex).length : 0;
+    if (!n) { say('trMsg', 'لا توجد أكواد نقل بيانات لحذفها', true); $('delTransfers').disabled = false; return; }
+    if (!confirm('سيتم حذف ' + n + ' كود نقل بيانات نهائياً من Firebase ولا يمكن التراجع. متأكدة؟')) { say('trMsg', ''); $('delTransfers').disabled = false; return; }
+    await api('DELETE', TRANSFERS_PATH);
+    say('trMsg', 'تم حذف ' + n + ' كود نقل بيانات بالكامل', true);
+  } catch (e) { say('trMsg', e.message); }
+  $('delTransfers').disabled = false;
 };
 </script>
 </body>

@@ -60,7 +60,7 @@ button:disabled{opacity:.5}
       <div class="card">
         <h2>إنشاء أكواد جديدة</h2>
         <div class="row">
-          <div><label>العدد (number)</label><input id="count" type="number" min="1" max="500" value="1"></div>
+          <div><label>عدد الأجهزة المسموح بها</label><input id="count" type="number" min="1" max="500" value="1"></div>
           <div><label>اسم الكود</label>
             <div style="display:flex;gap:6px">
               <input id="name" dir="ltr" placeholder="مثال: VIP" style="flex:1;min-width:0">
@@ -81,7 +81,7 @@ button:disabled{opacity:.5}
         </div>
         <label>ملاحظة (اختياري، لك فقط)</label>
         <input id="note" placeholder="مثال: عميل أحمد">
-        <p class="hint">العدد = 1 والاسم مكتوب: الكود يكون الاسم كما هو. العدد أكبر من 1: الاسم + رمز عشوائي (مثل VIP-K7M2QX). بدون اسم: كود عشوائي. المدة تبدأ من أول تفعيل للكود.</p>
+        <p class="hint">سيتم إنشاء كود واحد فقط مهما كان العدد. العدد المحدد هو عدد الأجهزة المسموح بها لهذا الكود. اكتبي اسمًا للكود أو اتركيه فارغًا لتوليد كود عشوائي. تبدأ المدة من أول تفعيل للكود.</p>
         <button id="createBtn">إنشاء</button>
         <div class="msg" id="createMsg"></div>
       </div>
@@ -222,25 +222,21 @@ $('createBtn').onclick = async () => {
   $('createBtn').disabled = true; say('createMsg', 'جاري الإنشاء...', true);
   try {
     const existing = (await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {};
-    const out = {};
-    if (count === 1 && name) {
-      if (existing[name]) throw new Error('الكود ' + name + ' موجود بالفعل');
-      out[name] = 1;
-    } else {
-      while (Object.keys(out).length < count) {
-        const c = name ? name + '-' + rnd(6) : rnd(8);
-        if (!existing[c] && !out[c]) out[c] = 1;
-      }
-    }
+    // العدد هنا هو حد الأجهزة للكود الواحد، وليس عدد الأكواد.
+    const code = name || rnd(8);
+    if (existing[code]) throw new Error('الكود ' + code + ' موجود بالفعل');
     const data = {};
-    Object.keys(out).forEach(c => {
-      data[c] = { durationSec, enabled: true, createdAt: { '.sv': 'timestamp' } };
-      if (note) data[c].note = note;
-    });
+    data[code] = {
+      durationSec,
+      maxDevices: count,
+      enabled: true,
+      createdAt: { '.sv': 'timestamp' }
+    };
+    if (note) data[code].note = note;
     await api('PATCH', BASE + '/codes', data);
-    $('resText').value = Object.keys(data).join('\n');
+    $('resText').value = code;
     $('resCard').classList.remove('hide');
-    say('createMsg', 'تم إنشاء ' + Object.keys(data).length + ' كود', true);
+    say('createMsg', 'تم إنشاء كود واحد يسمح بـ ' + count + ' أجهزة', true);
   } catch (e) { say('createMsg', e.message); }
   $('createBtn').disabled = false;
 };
@@ -283,6 +279,7 @@ function render() {
     div.className = 'code';
     div.innerHTML = '<b>' + esc(k) + '</b><span class="tag ' + cls + '">' + st + '</span>' +
       '<div class="meta">المدة: ' + fmtDur(c.durationSec || 0) + (left ? ' — ' + left : '') +
+      ' — الأجهزة المسموحة: ' + Math.max(1, Number(c.maxDevices) || 1) +
       (c.deviceId ? ' — جهاز: ' + esc(String(c.deviceId).slice(0, 6)) + '…' : '') +
       (c.note ? ' — ' + esc(c.note) : '') + '</div>' +
       '<div class="btns"><button class="sec" data-a="copy">نسخ</button>' +

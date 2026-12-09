@@ -119,8 +119,13 @@ button:disabled{opacity:.5}
           <label style="display:flex;gap:8px;align-items:center;color:var(--fg)"><input id="force" type="checkbox" style="width:auto" checked> تحديث إجباري (بدون زر "لاحقاً")</label>
           <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
           <select id="latestVer"></select>
-          <input id="latestVerCustom" class="hide" type="number" min="1" dir="ltr" placeholder="رقم الإصدار (versionCode)" style="margin-top:6px">
-          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
+          <div id="customVerBox" class="hide" style="margin-top:6px">
+            <label>اسم الإصدار (versionName) — مثال: 2.4.0</label>
+            <input id="latestVerName" type="text" dir="ltr" inputmode="text" autocomplete="off" placeholder="2.4.0">
+            <label>رقم البناء (versionCode)</label>
+            <input id="latestVerCustom" type="number" min="1" step="1" dir="ltr" placeholder="مثال: 4">
+          </div>
+          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. عند اختيار «إصدار آخر» اكتبي اسم الإصدار مثل 2.4.0 ورقم البناء versionCode، لأن التطبيق يقارن برقم البناء. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
         <button id="saveState">حفظ</button>
@@ -321,23 +326,33 @@ const APP_VERSIONS = [
   sel.innerHTML = '<option value="">بدون تحديد — الطلب يشمل كل الإصدارات</option>' +
     APP_VERSIONS.map((v, i) => '<option value="' + v.code + '">' + v.name + ' (رقم ' + v.code + ')' + (i === 0 ? ' — الأحدث' : '') + '</option>').join('') +
     '<option value="custom">إصدار آخر (اكتبي رقمه)…</option>';
-  sel.onchange = () => $('latestVerCustom').classList.toggle('hide', sel.value !== 'custom');
+  sel.onchange = () => $('customVerBox').classList.toggle('hide', sel.value !== 'custom');
 })();
-function setLatestVer(code) {
+function setLatestVer(code, name) {
   const sel = $('latestVer'), c = parseInt(code, 10);
   if (!(c > 0)) sel.value = '';
   else if (APP_VERSIONS.some(v => v.code === c)) sel.value = String(c);
-  else { sel.value = 'custom'; $('latestVerCustom').value = c; }
+  else {
+    sel.value = 'custom';
+    $('latestVerCustom').value = c;
+    $('latestVerName').value = name && !String(name).startsWith('#') ? name : '';
+  }
   sel.onchange();
 }
-/* null = بدون تحديد، false = رقم غير صالح، وإلا {code,name} */
+/* null = بدون تحديد، false = بيانات غير صالحة، وإلا {code,name} */
 function readLatestVer() {
   const sel = $('latestVer');
   if (!sel.value) return null;
-  const code = sel.value === 'custom' ? parseInt($('latestVerCustom').value, 10) : parseInt(sel.value, 10);
-  if (!(code >= 1)) return false;
-  const known = APP_VERSIONS.find(v => v.code === code);
-  return { code, name: known ? known.name : ('#' + code) };
+  if (sel.value !== 'custom') {
+    const code = parseInt(sel.value, 10);
+    const known = APP_VERSIONS.find(v => v.code === code);
+    return known ? { code, name: known.name } : false;
+  }
+  const code = Number($('latestVerCustom').value);
+  const name = $('latestVerName').value.trim();
+  if (!Number.isInteger(code) || code < 1) return false;
+  if (!/^\\d+(?:\\.\\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$/.test(name)) return false;
+  return { code, name };
 }
 
 async function loadSettings() {
@@ -345,7 +360,7 @@ async function loadSettings() {
     const a = (await api('GET', BASE + '/settings/app_state')) || {};
     $('st').value = a.status || 'on'; $('smsg').value = a.message || '';
     $('upd').value = a.update_url || ''; $('force').checked = a.force !== false;
-    setLatestVer(a.latest_version);
+    setLatestVer(a.latest_version, a.latest_version_name);
     $('st').onchange();
   } catch (e) { /* تجاهل */ }
 }
@@ -353,7 +368,7 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
   const lv = readLatestVer();
-  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي رقم إصدار صحيح (1 أو أكبر)');
+  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي اسم إصدار صحيح مثل 2.4.0 ورقم بناء صحيح (versionCode) من 1 أو أكبر');
   try {
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
     if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }

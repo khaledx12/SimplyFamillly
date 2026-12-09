@@ -120,12 +120,10 @@ button:disabled{opacity:.5}
           <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
           <select id="latestVer"></select>
           <div id="customVerBox" class="hide" style="margin-top:6px">
-            <label>اسم الإصدار (versionName) — مثال: 2.4.0</label>
+            <label>اسم الإصدار — مثال: 2.4.0</label>
             <input id="latestVerName" type="text" dir="ltr" inputmode="text" autocomplete="off" placeholder="2.4.0">
-            <label>رقم البناء (versionCode)</label>
-            <input id="latestVerCustom" type="number" min="1" step="1" dir="ltr" placeholder="مثال: 4">
           </div>
-          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. عند اختيار «إصدار آخر» اكتبي اسم الإصدار مثل 2.4.0 ورقم البناء versionCode، لأن التطبيق يقارن برقم البناء. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
+          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. عند اختيار «إصدار آخر» اكتبي اسم الإصدار فقط مثل 2.4.0، ورقم البناء بيتحدد تلقائياً. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
         <button id="saveState">حفظ</button>
@@ -334,8 +332,9 @@ function setLatestVer(code, name) {
   else if (APP_VERSIONS.some(v => v.code === c)) sel.value = String(c);
   else {
     sel.value = 'custom';
-    $('latestVerCustom').value = c;
     $('latestVerName').value = name && !String(name).startsWith('#') ? name : '';
+    $('latestVerName').dataset.savedCode = String(c);
+    $('latestVerName').dataset.savedName = $('latestVerName').value;
   }
   sel.onchange();
 }
@@ -348,10 +347,18 @@ function readLatestVer() {
     const known = APP_VERSIONS.find(v => v.code === code);
     return known ? { code, name: known.name } : false;
   }
-  const code = Number($('latestVerCustom').value);
   const name = $('latestVerName').value.trim();
-  if (!Number.isInteger(code) || code < 1) return false;
   if (!/^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$/.test(name)) return false;
+
+  // احتفظ برقم البناء الحالي عند إعادة حفظ نفس الإصدار،
+  // وعيّن رقمًا جديدًا تلقائيًا عند إدخال إصدار مختلف.
+  const savedName = $('latestVerName').dataset.savedName || '';
+  const savedCode = Number($('latestVerName').dataset.savedCode);
+  const highestKnownCode = Math.max(...APP_VERSIONS.map(v => v.code));
+  const code = name === savedName && Number.isInteger(savedCode) && savedCode > 0
+    ? savedCode
+    : Math.max(highestKnownCode, Number.isInteger(savedCode) ? savedCode : 0) + 1;
+
   return { code, name };
 }
 

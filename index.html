@@ -117,8 +117,12 @@ button:disabled{opacity:.5}
           <label>رابط التحديث</label>
           <input id="upd" dir="ltr" placeholder="https://...">
           <label style="display:flex;gap:8px;align-items:center;color:var(--fg)"><input id="force" type="checkbox" style="width:auto" checked> تحديث إجباري (بدون زر "لاحقاً")</label>
+          <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
+          <select id="latestVer"></select>
+          <input id="latestVerCustom" class="hide" type="number" min="1" dir="ltr" placeholder="رقم الإصدار (versionCode)" style="margin-top:6px">
+          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
-        <p class="hint">التغيير يوصل للتطبيق خلال 30 ثانية تقريباً. عند الإيقاف أو التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف) وتظهر للمستخدم شاشة بالرسالة. ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
+        <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
         <button id="saveState">حفظ</button>
         <div class="msg" id="setMsg"></div>
 
@@ -306,20 +310,55 @@ $('reload').onclick = loadCodes; $('q').oninput = render;
 
 /* ---------- التحكم بالتطبيق ---------- */
 $('st').onchange = () => $('updBox').classList.toggle('hide', $('st').value !== 'update');
+/* ---------- إصدارات التطبيق المعروفة (الأحدث أولاً) — عند بناء نسخة جديدة أضيفي سطرها هنا ---------- */
+const APP_VERSIONS = [
+  { code: 3, name: '1.2.0' },
+  { code: 2, name: '1.1.0' },
+  { code: 1, name: '1.0.0' }
+];
+(function fillVer() {
+  const sel = $('latestVer');
+  sel.innerHTML = '<option value="">بدون تحديد — الطلب يشمل كل الإصدارات</option>' +
+    APP_VERSIONS.map((v, i) => '<option value="' + v.code + '">' + v.name + ' (رقم ' + v.code + ')' + (i === 0 ? ' — الأحدث' : '') + '</option>').join('') +
+    '<option value="custom">إصدار آخر (اكتبي رقمه)…</option>';
+  sel.onchange = () => $('latestVerCustom').classList.toggle('hide', sel.value !== 'custom');
+})();
+function setLatestVer(code) {
+  const sel = $('latestVer'), c = parseInt(code, 10);
+  if (!(c > 0)) sel.value = '';
+  else if (APP_VERSIONS.some(v => v.code === c)) sel.value = String(c);
+  else { sel.value = 'custom'; $('latestVerCustom').value = c; }
+  sel.onchange();
+}
+/* null = بدون تحديد، false = رقم غير صالح، وإلا {code,name} */
+function readLatestVer() {
+  const sel = $('latestVer');
+  if (!sel.value) return null;
+  const code = sel.value === 'custom' ? parseInt($('latestVerCustom').value, 10) : parseInt(sel.value, 10);
+  if (!(code >= 1)) return false;
+  const known = APP_VERSIONS.find(v => v.code === code);
+  return { code, name: known ? known.name : ('#' + code) };
+}
+
 async function loadSettings() {
   try {
     const a = (await api('GET', BASE + '/settings/app_state')) || {};
     $('st').value = a.status || 'on'; $('smsg').value = a.message || '';
     $('upd').value = a.update_url || ''; $('force').checked = a.force !== false;
+    setLatestVer(a.latest_version);
     $('st').onchange();
   } catch (e) { /* تجاهل */ }
 }
 $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
+  const lv = readLatestVer();
+  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي رقم إصدار صحيح (1 أو أكبر)');
   try {
-    await api('PUT', BASE + '/settings/app_state', { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked });
-    say('setMsg', 'تم الحفظ — يوصل للتطبيق خلال 30 ثانية', true);
+    const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
+    if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
+    await api('PUT', BASE + '/settings/app_state', body);
+    say('setMsg', 'تم الحفظ — يوصل للتطبيق لحظياً', true);
   } catch (e) { say('setMsg', e.message); }
 };
 

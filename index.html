@@ -375,11 +375,15 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
   const lv = readLatestVer();
-  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي اسم إصدار صحيح مثل 2.4.0 ورقم بناء صحيح (versionCode) من 1 أو أكبر');
+  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي اسم إصدار صحيح مثل 2.4.0');
   try {
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
     if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
     await api('PUT', BASE + '/settings/app_state', body);
+    if (st === 'update' && lv && $('latestVer').value === 'custom') {
+      $('latestVerName').dataset.savedCode = String(lv.code);
+      $('latestVerName').dataset.savedName = lv.name;
+    }
     say('setMsg', 'تم الحفظ — يوصل للتطبيق لحظياً', true);
   } catch (e) { say('setMsg', e.message); }
 };

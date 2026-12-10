@@ -27,7 +27,7 @@ button:disabled{opacity:.5}
 .t-new{background:#1d2a1d;color:var(--mut)}.t-on{background:rgba(83,252,24,.15);color:var(--acc)}
 .t-off{background:rgba(255,107,125,.15);color:var(--bad)}.t-exp{background:rgba(255,200,87,.15);color:var(--warn)}
 .meta{font-size:12px;color:var(--mut);margin:4px 0 8px}.btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{padding:6px 10px;font-size:13px}
-.hide{display:none}.hint{font-size:12px;color:var(--mut)}
+.version-input-row{display:flex;gap:6px;align-items:center;margin-top:6px}.version-input-row input{flex:1;min-width:0}.version-input-row button{flex:0 0 42px;min-width:42px;padding:8px 10px;font-size:20px;line-height:1}.hide{display:none}.hint{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -120,8 +120,13 @@ button:disabled{opacity:.5}
           <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
           <select id="latestVer"></select>
           <div id="customVerBox" class="hide" style="margin-top:6px">
-            <label>اسم الإصدار — مثال: 2.4.0</label>
-            <input id="latestVerName" type="text" dir="ltr" inputmode="text" autocomplete="off" placeholder="2.4.0">
+            <label>الإصدارات المسموح بها — مثال: 2.4.0</label>
+            <div id="latestVersionsList">
+              <div class="version-input-row">
+                <input class="version-name-input" type="text" dir="ltr" inputmode="text" autocomplete="off" placeholder="2.4.0">
+                <button type="button" class="sec" data-version-action="add" title="إضافة إصدار" aria-label="إضافة إصدار">+</button>
+              </div>
+            </div>
           </div>
           <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. عند اختيار «إصدار آخر» اكتبي اسم الإصدار فقط مثل 2.4.0، ورقم البناء بيتحدد تلقائياً. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
@@ -323,40 +328,152 @@ const APP_VERSIONS = [
     '<option value="custom">إصدار آخر (اكتبي رقمه)…</option>';
   sel.onchange = () => $('customVerBox').classList.toggle('hide', sel.value !== 'custom');
 })();
-function setLatestVer(code, name) {
+function renderVersionRows(versions) {
+  const list = $('latestVersionsList');
+  list.innerHTML = '';
+  const rows = Array.isArray(versions) && versions.length ? versions : [{}];
+
+  rows.forEach((version, index) => {
+    const row = document.createElement('div');
+    row.className = 'version-input-row';
+
+    const input = document.createElement('input');
+    input.className = 'version-name-input';
+    input.type = 'text';
+    input.dir = 'ltr';
+    input.inputMode = 'text';
+    input.autocomplete = 'off';
+    input.placeholder = '2.4.0';
+    input.value = version.name || '';
+    if (version.code) input.dataset.savedCode = String(version.code);
+    if (version.name) input.dataset.savedName = version.name;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sec';
+    button.dataset.versionAction = index === 0 ? 'add' : 'remove';
+    button.title = index === 0 ? 'إضافة إصدار' : 'حذف هذا الإصدار';
+    button.setAttribute('aria-label', button.title);
+    button.textContent = index === 0 ? '+' : '−';
+
+    row.appendChild(input);
+    row.appendChild(button);
+    list.appendChild(row);
+  });
+}
+
+$('latestVersionsList').addEventListener('click', event => {
+  const button = event.target.closest('button[data-version-action]');
+  if (!button) return;
+
+  const list = $('latestVersionsList');
+  if (button.dataset.versionAction === 'add') {
+    const row = document.createElement('div');
+    row.className = 'version-input-row';
+    const input = document.createElement('input');
+    input.className = 'version-name-input';
+    input.type = 'text';
+    input.dir = 'ltr';
+    input.inputMode = 'text';
+    input.autocomplete = 'off';
+    input.placeholder = '2.4.0';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'sec';
+    remove.dataset.versionAction = 'remove';
+    remove.title = 'حذف هذا الإصدار';
+    remove.setAttribute('aria-label', remove.title);
+    remove.textContent = '−';
+    row.appendChild(input);
+    row.appendChild(remove);
+    list.appendChild(row);
+    input.focus();
+  } else {
+    const row = button.closest('.version-input-row');
+    if (row) row.remove();
+    if (!list.querySelector('.version-input-row')) renderVersionRows([]);
+  }
+});
+
+function setLatestVer(code, name, savedVersions) {
   const sel = $('latestVer'), c = parseInt(code, 10);
-  if (!(c > 0)) sel.value = '';
-  else if (APP_VERSIONS.some(v => v.code === c)) sel.value = String(c);
-  else {
+  let versions = Array.isArray(savedVersions)
+    ? savedVersions.filter(v => v && v.name && Number(v.code) > 0)
+    : [];
+
+  if (!versions.length && c > 0 && name && !String(name).startsWith('#')) {
+    versions = [{ code: c, name: String(name) }];
+  }
+
+  if (!(c > 0)) {
+    sel.value = '';
+    renderVersionRows([]);
+  } else if (versions.length > 1) {
     sel.value = 'custom';
-    $('latestVerName').value = name && !String(name).startsWith('#') ? name : '';
-    $('latestVerName').dataset.savedCode = String(c);
-    $('latestVerName').dataset.savedName = $('latestVerName').value;
+    renderVersionRows(versions);
+  } else if (APP_VERSIONS.some(v => v.code === c) && (!versions.length || versions[0].name === APP_VERSIONS.find(v => v.code === c).name)) {
+    sel.value = String(c);
+    renderVersionRows([]);
+  } else {
+    sel.value = 'custom';
+    renderVersionRows(versions.length ? versions : [{ code: c, name: name && !String(name).startsWith('#') ? String(name) : '' }]);
   }
   sel.onchange();
 }
-/* null = بدون تحديد، false = بيانات غير صالحة، وإلا {code,name} */
+
+/* null = بدون تحديد، false = بيانات غير صالحة، وإلا {code,name,versions} */
 function readLatestVer() {
   const sel = $('latestVer');
   if (!sel.value) return null;
+
   if (sel.value !== 'custom') {
     const code = parseInt(sel.value, 10);
     const known = APP_VERSIONS.find(v => v.code === code);
-    return known ? { code, name: known.name } : false;
+    return known ? { code, name: known.name, versions: [{ code, name: known.name }] } : false;
   }
-  const name = $('latestVerName').value.trim();
-  if (!/^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$/.test(name)) return false;
 
-  // احتفظ برقم البناء الحالي عند إعادة حفظ نفس الإصدار،
-  // وعيّن رقمًا جديدًا تلقائيًا عند إدخال إصدار مختلف.
-  const savedName = $('latestVerName').dataset.savedName || '';
-  const savedCode = Number($('latestVerName').dataset.savedCode);
-  const highestKnownCode = Math.max(...APP_VERSIONS.map(v => v.code));
-  const code = name === savedName && Number.isInteger(savedCode) && savedCode > 0
-    ? savedCode
-    : Math.max(highestKnownCode, Number.isInteger(savedCode) ? savedCode : 0) + 1;
+  const inputs = Array.from($('latestVersionsList').querySelectorAll('.version-name-input'));
+  const entries = inputs
+    .map(input => ({ input, name: input.value.trim() }))
+    .filter(entry => entry.name);
 
-  return { code, name };
+  if (!entries.length) return false;
+
+  const versionPattern = /^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$/;
+  const names = entries.map(entry => entry.name.toLowerCase());
+  if (entries.some(entry => !versionPattern.test(entry.name)) || new Set(names).size !== names.length) return false;
+
+  let nextCode = Math.max(
+    ...APP_VERSIONS.map(v => v.code),
+    ...entries.map(entry => {
+      const savedCode = Number(entry.input.dataset.savedCode);
+      return Number.isInteger(savedCode) && savedCode > 0 ? savedCode : 0;
+    })
+  );
+  const usedCodes = new Set();
+  const versions = entries.map(entry => {
+    const input = entry.input;
+    const savedCode = Number(input.dataset.savedCode);
+    const savedName = input.dataset.savedName || '';
+    let code;
+
+    if (entry.name === savedName && Number.isInteger(savedCode) && savedCode > 0 && !usedCodes.has(savedCode)) {
+      code = savedCode;
+    } else {
+      do { nextCode += 1; } while (usedCodes.has(nextCode));
+      code = nextCode;
+    }
+
+    usedCodes.add(code);
+    return { code, name: entry.name, input };
+  });
+
+  return {
+    code: versions[0].code,
+    name: versions[0].name,
+    versions: versions.map(({ code, name }) => ({ code, name })),
+    inputs: versions.map(v => v.input)
+  };
 }
 
 async function loadSettings() {
@@ -364,7 +481,7 @@ async function loadSettings() {
     const a = (await api('GET', BASE + '/settings/app_state')) || {};
     $('st').value = a.status || 'on'; $('smsg').value = a.message || '';
     $('upd').value = a.update_url || ''; $('force').checked = a.force !== false;
-    setLatestVer(a.latest_version, a.latest_version_name);
+    setLatestVer(a.latest_version, a.latest_version_name, a.latest_versions);
     $('st').onchange();
   } catch (e) { /* تجاهل */ }
 }
@@ -372,14 +489,19 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
   const lv = readLatestVer();
-  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي اسم إصدار صحيح مثل 2.4.0');
+  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي إصدارًا صحيحًا مثل 2.4.0، وتأكدي إن كل إصدار مختلف عن الآخر');
   try {
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
-    if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
+    if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; body.latest_versions = lv.versions; }
     await api('PUT', BASE + '/settings/app_state', body);
     if (st === 'update' && lv && $('latestVer').value === 'custom') {
-      $('latestVerName').dataset.savedCode = String(lv.code);
-      $('latestVerName').dataset.savedName = lv.name;
+      const inputs = Array.from($('latestVersionsList').querySelectorAll('.version-name-input')).filter(input => input.value.trim());
+      lv.versions.forEach((version, index) => {
+        if (inputs[index]) {
+          inputs[index].dataset.savedCode = String(version.code);
+          inputs[index].dataset.savedName = version.name;
+        }
+      });
     }
     say('setMsg', 'تم الحفظ — يوصل للتطبيق لحظياً', true);
   } catch (e) { say('setMsg', e.message); }

@@ -470,30 +470,30 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
 
-  let lv = readLatestVer();
-  if (st === 'update' && lv === false) {
-    // لو كتبتي إصدارًا جديدًا ولم تضغطي +، أضيفيه تلقائيًا قبل حفظ إعداد التحديث.
-    const name = $('latestVerCustom').value.trim();
-    if (!/^\\d+(?:\\.\\d+){1,2}$/.test(name)) {
-      return say('setMsg', 'اكتبي الإصدار بصيغة صحيحة مثل 2.5.0، أو اختاري إصدارًا من القائمة.');
-    }
-
-    let version = APP_VERSIONS.find(v => v.name === name);
-    if (!version) {
-      const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
-      version = { code, name };
-      const extras = [...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code)), version];
-      await api('PUT', BASE + '/settings/app_versions', extras);
-      APP_VERSIONS = [...BASE_APP_VERSIONS, ...extras];
-      renderVerOptions();
-    }
-    $('latestVer').value = String(version.code);
-    $('latestVerCustom').value = '';
-    $('latestVerCustomBox').classList.add('hide');
-    lv = { code: version.code, name: version.name };
-  }
-
   try {
+    let lv = readLatestVer();
+    if (st === 'update' && lv === false) {
+      // لو كتبتي إصدارًا جديدًا ولم تضغطي +، أضيفيه تلقائيًا قبل حفظ إعداد التحديث.
+      const name = $('latestVerCustom').value.trim();
+      if (!/^[0-9]+(?:[.][0-9]+){1,2}$/.test(name)) {
+        return say('setMsg', 'اكتبي الإصدار بصيغة صحيحة مثل 2.5.0، أو اختاري إصدارًا من القائمة.');
+      }
+
+      let version = APP_VERSIONS.find(v => v.name === name);
+      if (!version) {
+        const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
+        version = { code, name };
+        const extras = [...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code)), version];
+        await api('PUT', BASE + '/settings/app_versions', extras);
+        APP_VERSIONS = [...BASE_APP_VERSIONS, ...extras];
+        renderVerOptions();
+      }
+      $('latestVer').value = String(version.code);
+      $('latestVerCustom').value = '';
+      $('latestVerCustomBox').classList.add('hide');
+      lv = { code: version.code, name: version.name };
+    }
+
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
     if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
     await api('PUT', BASE + '/settings/app_state', body);

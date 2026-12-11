@@ -27,7 +27,7 @@ button:disabled{opacity:.5}
 .t-new{background:#1d2a1d;color:var(--mut)}.t-on{background:rgba(83,252,24,.15);color:var(--acc)}
 .t-off{background:rgba(255,107,125,.15);color:var(--bad)}.t-exp{background:rgba(255,200,87,.15);color:var(--warn)}
 .meta{font-size:12px;color:var(--mut);margin:4px 0 8px}.btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{padding:6px 10px;font-size:13px}
-.version-input-row{display:flex;gap:6px;align-items:center;margin-top:6px}.version-input-row input{flex:1;min-width:0}.version-input-row button{flex:0 0 42px;min-width:42px;padding:8px 10px;font-size:20px;line-height:1}.hide{display:none}.hint{font-size:12px;color:var(--mut)}
+.hide{display:none}.hint{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -60,7 +60,7 @@ button:disabled{opacity:.5}
       <div class="card">
         <h2>إنشاء أكواد جديدة</h2>
         <div class="row">
-          <div><label>عدد الأجهزة المسموح بها</label><input id="count" type="number" min="1" max="500" value="1"></div>
+          <div><label>العدد (number)</label><input id="count" type="number" min="1" max="500" value="1"></div>
           <div><label>اسم الكود</label>
             <div style="display:flex;gap:6px">
               <input id="name" dir="ltr" placeholder="مثال: VIP" style="flex:1;min-width:0">
@@ -81,7 +81,7 @@ button:disabled{opacity:.5}
         </div>
         <label>ملاحظة (اختياري، لك فقط)</label>
         <input id="note" placeholder="مثال: عميل أحمد">
-        <p class="hint">سيتم إنشاء كود واحد فقط مهما كان العدد. العدد المحدد هو عدد الأجهزة المسموح بها لهذا الكود. اكتبي اسمًا للكود أو اتركيه فارغًا لتوليد كود عشوائي. تبدأ المدة من أول تفعيل للكود.</p>
+        <p class="hint">العدد = 1 والاسم مكتوب: الكود يكون الاسم كما هو. العدد أكبر من 1: الاسم + رمز عشوائي (مثل VIP-K7M2QX). بدون اسم: كود عشوائي. المدة تبدأ من أول تفعيل للكود.</p>
         <button id="createBtn">إنشاء</button>
         <div class="msg" id="createMsg"></div>
       </div>
@@ -119,20 +119,24 @@ button:disabled{opacity:.5}
           <label style="display:flex;gap:8px;align-items:center;color:var(--fg)"><input id="force" type="checkbox" style="width:auto" checked> تحديث إجباري (بدون زر "لاحقاً")</label>
           <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
           <select id="latestVer"></select>
-          <div id="customVerBox" class="hide" style="margin-top:6px">
-            <label>الإصدارات المسموح بها — مثال: 2.4.0</label>
-            <div id="latestVersionsList">
-              <div class="version-input-row">
-                <input class="version-name-input" type="text" dir="ltr" inputmode="text" autocomplete="off" placeholder="2.4.0">
-                <button type="button" class="sec" data-version-action="add" title="إضافة إصدار" aria-label="إضافة إصدار">+</button>
-              </div>
-            </div>
-          </div>
-          <p class="hint">اكتبي الإصدارات المسموح بها مثل 2.4.0، واضغطي + لإضافة إصدار آخر. يتم حفظ كل الإصدارات في Firebase، ويُستخدم أقل رقم بناء بينها كحد أدنى للتوافق مع نظام التحديث الحالي؛ أي تطبيق برقم أقل منه تظهر له شاشة طلب التحديث، أما الرقم نفسه أو الأعلى فيشتغل عادي. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
+          <input id="latestVerCustom" class="hide" type="number" min="1" dir="ltr" placeholder="رقم الإصدار (versionCode)" style="margin-top:6px">
+          <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
         <button id="saveState">حفظ</button>
         <div class="msg" id="setMsg"></div>
+
+        <!-- حماية القائمة: مفتاح فك التشفير يصل لكل كود اشتراك (للأدمن الرئيسي فقط) -->
+        <div id="menuKeyBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+          <label>🔐 مفتاح تشفير القائمة (من الملف tools/menu.key)</label>
+          <input id="mkInput" type="password" dir="ltr" autocomplete="off" placeholder="الصقي المفتاح هنا">
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="mkSave">حفظ المفتاح</button>
+            <button id="mkSync">تحديث المفتاح في كل الأكواد</button>
+          </div>
+          <p class="hint">القائمة على Firebase مشفّرة، ولا يفتحها إلا تطبيق مفعَّل بكود اشتراك صحيح (المفتاح يصل داخل سجل الكود). الأكواد الجديدة تأخذ المفتاح تلقائياً. بعد أي تدوير للمفتاح اضغطي «تحديث المفتاح في كل الأكواد».</p>
+          <div class="msg" id="mkMsg"></div>
+        </div>
 
         <!-- منطقة للأدمن الرئيسي فقط (مخفية افتراضياً) -->
         <div id="dangerBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
@@ -183,7 +187,9 @@ $('loginBtn').onclick = async () => {
     ['db','key','email'].forEach(k => localStorage.setItem('bbk_'+k, S[k]));
     $('loginCard').classList.add('hide'); $('app').classList.remove('hide');
     $('dangerBox').classList.toggle('hide', !isMainAdmin());
+    $('menuKeyBox').classList.toggle('hide', !isMainAdmin());
     loadSettings();
+    loadMenuKey();
   } catch (e) {
     say('loginMsg', 'تعذر الدخول: ' + e.message + ' (تأكد من الإيميل وكلمة السر والـ API Key)');
   }
@@ -204,6 +210,39 @@ async function api(method, path, body, query) {
     return r.json();
   }
 }
+
+/* ---------- مفتاح تشفير القائمة ---------- */
+let MENU_KEY = '';
+async function loadMenuKey() {
+  try { const v = await api('GET', BASE + '/menuKey'); MENU_KEY = (typeof v === 'string') ? v : ''; } catch (e) { MENU_KEY = ''; }
+  return MENU_KEY;
+}
+function validMenuKey(k) { try { return /^[A-Za-z0-9+\/]+=*$/.test(k) && atob(k).length === 32; } catch (e) { return false; } }
+$('mkSave').onclick = async () => {
+  const k = $('mkInput').value.trim();
+  if (!validMenuKey(k)) return say('mkMsg', 'المفتاح غير صحيح — انسخيه كما هو من الملف menu.key (44 حرفاً تقريباً)');
+  try {
+    await api('PUT', BASE + '/menuKey', k);
+    MENU_KEY = k; $('mkInput').value = '';
+    say('mkMsg', 'تم حفظ المفتاح. الآن اضغطي «تحديث المفتاح في كل الأكواد».', true);
+  } catch (e) { say('mkMsg', e.message); }
+};
+$('mkSync').onclick = async () => {
+  try {
+    if (!MENU_KEY) await loadMenuKey();
+    if (!MENU_KEY) return say('mkMsg', 'احفظي المفتاح أولاً');
+    say('mkMsg', 'جاري التحديث...', true);
+    const keys = Object.keys((await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {});
+    let n = 0;
+    for (let i = 0; i < keys.length; i += 400) {
+      const patch = {};
+      keys.slice(i, i + 400).forEach(c => { patch[c + '/mk'] = MENU_KEY; });
+      await api('PATCH', BASE + '/codes', patch);
+      n += Object.keys(patch).length;
+    }
+    say('mkMsg', 'تم تحديث المفتاح في ' + n + ' كود.', true);
+  } catch (e) { say('mkMsg', e.message); }
+};
 
 /* ---------- التبويبات ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -226,22 +265,28 @@ $('createBtn').onclick = async () => {
   const durationSec = Math.round(dur * unit);
   $('createBtn').disabled = true; say('createMsg', 'جاري الإنشاء...', true);
   try {
+    if (!MENU_KEY) await loadMenuKey();
     const existing = (await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {};
-    // العدد هنا هو حد الأجهزة للكود الواحد، وليس عدد الأكواد.
-    const code = name || rnd(8);
-    if (existing[code]) throw new Error('الكود ' + code + ' موجود بالفعل');
+    const out = {};
+    if (count === 1 && name) {
+      if (existing[name]) throw new Error('الكود ' + name + ' موجود بالفعل');
+      out[name] = 1;
+    } else {
+      while (Object.keys(out).length < count) {
+        const c = name ? name + '-' + rnd(6) : rnd(8);
+        if (!existing[c] && !out[c]) out[c] = 1;
+      }
+    }
     const data = {};
-    data[code] = {
-      durationSec,
-      maxDevices: count,
-      enabled: true,
-      createdAt: { '.sv': 'timestamp' }
-    };
-    if (note) data[code].note = note;
+    Object.keys(out).forEach(c => {
+      data[c] = { durationSec, enabled: true, createdAt: { '.sv': 'timestamp' } };
+      if (MENU_KEY) data[c].mk = MENU_KEY;
+      if (note) data[c].note = note;
+    });
     await api('PATCH', BASE + '/codes', data);
-    $('resText').value = code;
+    $('resText').value = Object.keys(data).join('\n');
     $('resCard').classList.remove('hide');
-    say('createMsg', 'تم إنشاء كود واحد يسمح بـ ' + count + ' أجهزة', true);
+    say('createMsg', 'تم إنشاء ' + Object.keys(data).length + ' كود' + (MENU_KEY ? '' : ' — تنبيه: مفتاح القائمة غير مضبوط، فلن تفتح هذه الأكواد القائمة حتى تحفظي المفتاح وتضغطي «تحديث المفتاح في كل الأكواد»'), true);
   } catch (e) { say('createMsg', e.message); }
   $('createBtn').disabled = false;
 };
@@ -284,7 +329,6 @@ function render() {
     div.className = 'code';
     div.innerHTML = '<b>' + esc(k) + '</b><span class="tag ' + cls + '">' + st + '</span>' +
       '<div class="meta">المدة: ' + fmtDur(c.durationSec || 0) + (left ? ' — ' + left : '') +
-      ' — الأجهزة المسموحة: ' + Math.max(1, Number(c.maxDevices) || 1) +
       (c.deviceId ? ' — جهاز: ' + esc(String(c.deviceId).slice(0, 6)) + '…' : '') +
       (c.note ? ' — ' + esc(c.note) : '') + '</div>' +
       '<div class="btns"><button class="sec" data-a="copy">نسخ</button>' +
@@ -317,6 +361,7 @@ $('reload').onclick = loadCodes; $('q').oninput = render;
 $('st').onchange = () => $('updBox').classList.toggle('hide', $('st').value !== 'update');
 /* ---------- إصدارات التطبيق المعروفة (الأحدث أولاً) — عند بناء نسخة جديدة أضيفي سطرها هنا ---------- */
 const APP_VERSIONS = [
+  { code: 4, name: '2.4.0' },
   { code: 3, name: '1.2.0' },
   { code: 2, name: '1.1.0' },
   { code: 1, name: '1.0.0' }
@@ -326,156 +371,23 @@ const APP_VERSIONS = [
   sel.innerHTML = '<option value="">بدون تحديد — الطلب يشمل كل الإصدارات</option>' +
     APP_VERSIONS.map((v, i) => '<option value="' + v.code + '">' + v.name + ' (رقم ' + v.code + ')' + (i === 0 ? ' — الأحدث' : '') + '</option>').join('') +
     '<option value="custom">إصدار آخر (اكتبي رقمه)…</option>';
-  sel.onchange = () => $('customVerBox').classList.toggle('hide', sel.value !== 'custom');
+  sel.onchange = () => $('latestVerCustom').classList.toggle('hide', sel.value !== 'custom');
 })();
-function renderVersionRows(versions) {
-  const list = $('latestVersionsList');
-  list.innerHTML = '';
-  const rows = Array.isArray(versions) && versions.length ? versions : [{}];
-
-  rows.forEach((version, index) => {
-    const row = document.createElement('div');
-    row.className = 'version-input-row';
-
-    const input = document.createElement('input');
-    input.className = 'version-name-input';
-    input.type = 'text';
-    input.dir = 'ltr';
-    input.inputMode = 'text';
-    input.autocomplete = 'off';
-    input.placeholder = '2.4.0';
-    input.value = version.name || '';
-    if (version.code) input.dataset.savedCode = String(version.code);
-    if (version.name) input.dataset.savedName = version.name;
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'sec';
-    button.dataset.versionAction = index === 0 ? 'add' : 'remove';
-    button.title = index === 0 ? 'إضافة إصدار' : 'حذف هذا الإصدار';
-    button.setAttribute('aria-label', button.title);
-    button.textContent = index === 0 ? '+' : '−';
-
-    row.appendChild(input);
-    row.appendChild(button);
-    list.appendChild(row);
-  });
-}
-
-$('latestVersionsList').addEventListener('click', event => {
-  const button = event.target.closest('button[data-version-action]');
-  if (!button) return;
-
-  const list = $('latestVersionsList');
-  if (button.dataset.versionAction === 'add') {
-    const row = document.createElement('div');
-    row.className = 'version-input-row';
-    const input = document.createElement('input');
-    input.className = 'version-name-input';
-    input.type = 'text';
-    input.dir = 'ltr';
-    input.inputMode = 'text';
-    input.autocomplete = 'off';
-    input.placeholder = '2.4.0';
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'sec';
-    remove.dataset.versionAction = 'remove';
-    remove.title = 'حذف هذا الإصدار';
-    remove.setAttribute('aria-label', remove.title);
-    remove.textContent = '−';
-    row.appendChild(input);
-    row.appendChild(remove);
-    list.appendChild(row);
-    input.focus();
-  } else {
-    const row = button.closest('.version-input-row');
-    if (row) row.remove();
-    if (!list.querySelector('.version-input-row')) renderVersionRows([]);
-  }
-});
-
-function setLatestVer(code, name, savedVersions) {
+function setLatestVer(code) {
   const sel = $('latestVer'), c = parseInt(code, 10);
-  let versions = Array.isArray(savedVersions)
-    ? savedVersions.filter(v => v && v.name && Number(v.code) > 0)
-    : [];
-
-  if (!versions.length && c > 0 && name && !String(name).startsWith('#')) {
-    versions = [{ code: c, name: String(name) }];
-  }
-
-  if (!(c > 0)) {
-    sel.value = '';
-    renderVersionRows([]);
-  } else if (versions.length > 1) {
-    sel.value = 'custom';
-    renderVersionRows(versions);
-  } else if (APP_VERSIONS.some(v => v.code === c) && (!versions.length || versions[0].name === APP_VERSIONS.find(v => v.code === c).name)) {
-    sel.value = String(c);
-    renderVersionRows([]);
-  } else {
-    sel.value = 'custom';
-    renderVersionRows(versions.length ? versions : [{ code: c, name: name && !String(name).startsWith('#') ? String(name) : '' }]);
-  }
+  if (!(c > 0)) sel.value = '';
+  else if (APP_VERSIONS.some(v => v.code === c)) sel.value = String(c);
+  else { sel.value = 'custom'; $('latestVerCustom').value = c; }
   sel.onchange();
 }
-
-/* null = بدون تحديد، false = بيانات غير صالحة، وإلا {code,name,versions} */
+/* null = بدون تحديد، false = رقم غير صالح، وإلا {code,name} */
 function readLatestVer() {
   const sel = $('latestVer');
   if (!sel.value) return null;
-
-  if (sel.value !== 'custom') {
-    const code = parseInt(sel.value, 10);
-    const known = APP_VERSIONS.find(v => v.code === code);
-    return known ? { code, name: known.name, versions: [{ code, name: known.name }] } : false;
-  }
-
-  const inputs = Array.from($('latestVersionsList').querySelectorAll('.version-name-input'));
-  const entries = inputs
-    .map(input => ({ input, name: input.value.trim() }))
-    .filter(entry => entry.name);
-
-  if (!entries.length) return false;
-
-  const versionPattern = /^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$/;
-  const names = entries.map(entry => entry.name.toLowerCase());
-  if (entries.some(entry => !versionPattern.test(entry.name)) || new Set(names).size !== names.length) return false;
-
-  let nextCode = Math.max(
-    ...APP_VERSIONS.map(v => v.code),
-    ...entries.map(entry => {
-      const savedCode = Number(entry.input.dataset.savedCode);
-      return Number.isInteger(savedCode) && savedCode > 0 ? savedCode : 0;
-    })
-  );
-  const usedCodes = new Set();
-  const versions = entries.map(entry => {
-    const input = entry.input;
-    const savedCode = Number(input.dataset.savedCode);
-    const savedName = input.dataset.savedName || '';
-    let code;
-
-    if (entry.name === savedName && Number.isInteger(savedCode) && savedCode > 0 && !usedCodes.has(savedCode)) {
-      code = savedCode;
-    } else {
-      do { nextCode += 1; } while (usedCodes.has(nextCode));
-      code = nextCode;
-    }
-
-    usedCodes.add(code);
-    return { code, name: entry.name, input };
-  });
-
-  // استخدم أقل رقم بناء كحد أدنى حتى تظل كل الإصدارات المدخلة ضمن النطاق المسموح.
-  const primary = versions.reduce((lowest, current) => current.code < lowest.code ? current : lowest);
-  return {
-    code: primary.code,
-    name: primary.name,
-    versions: versions.map(({ code, name }) => ({ code, name })),
-    inputs: versions.map(v => v.input)
-  };
+  const code = sel.value === 'custom' ? parseInt($('latestVerCustom').value, 10) : parseInt(sel.value, 10);
+  if (!(code >= 1)) return false;
+  const known = APP_VERSIONS.find(v => v.code === code);
+  return { code, name: known ? known.name : ('#' + code) };
 }
 
 async function loadSettings() {
@@ -483,7 +395,7 @@ async function loadSettings() {
     const a = (await api('GET', BASE + '/settings/app_state')) || {};
     $('st').value = a.status || 'on'; $('smsg').value = a.message || '';
     $('upd').value = a.update_url || ''; $('force').checked = a.force !== false;
-    setLatestVer(a.latest_version, a.latest_version_name, a.latest_versions);
+    setLatestVer(a.latest_version);
     $('st').onchange();
   } catch (e) { /* تجاهل */ }
 }
@@ -491,20 +403,11 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
   const lv = readLatestVer();
-  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي إصدارًا صحيحًا مثل 2.4.0، وتأكدي إن كل إصدار مختلف عن الآخر');
+  if (st === 'update' && lv === false) return say('setMsg', 'اكتبي رقم إصدار صحيح (1 أو أكبر)');
   try {
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
-    if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; body.latest_versions = lv.versions; }
+    if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
     await api('PUT', BASE + '/settings/app_state', body);
-    if (st === 'update' && lv && $('latestVer').value === 'custom') {
-      const inputs = Array.from($('latestVersionsList').querySelectorAll('.version-name-input')).filter(input => input.value.trim());
-      lv.versions.forEach((version, index) => {
-        if (inputs[index]) {
-          inputs[index].dataset.savedCode = String(version.code);
-          inputs[index].dataset.savedName = version.name;
-        }
-      });
-    }
     say('setMsg', 'تم الحفظ — يوصل للتطبيق لحظياً', true);
   } catch (e) { say('setMsg', e.message); }
 };

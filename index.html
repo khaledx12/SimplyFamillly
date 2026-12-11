@@ -123,7 +123,7 @@ button:disabled{opacity:.5}
             <input id="latestVerCustom" type="text" inputmode="decimal" dir="ltr" placeholder="مثال: 2.5.0" aria-label="اسم الإصدار">
             <button type="button" class="sec" id="addVersionBtn" title="إضافة الإصدار إلى القائمة" aria-label="إضافة الإصدار" style="flex:0 0 48px;padding:8px">+</button>
           </div>
-          <p class="hint">اكتبي الإصدار بصيغته الكاملة مثل 2.4.0 واضغطي + لإضافته للقائمة. بيتحدد له رقم داخلي تلقائي، وتقدري تضيفي أكتر من إصدار.</p>
+          <p class="hint">اكتبي الإصدار بصيغته الكاملة مثل 2.4.0 واضغطي + لإضافته للقائمة. بيتحدد له رقم داخلي تلقائي؛ لازم رقم versionCode داخل التطبيق يطابق الرقم المعروض. وتقدري تضيفي أكتر من إصدار.</p>
           <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
@@ -448,7 +448,8 @@ $('addVersionBtn').onclick = async () => {
 };
 async function loadSettings() {
   try {
-    const savedVersions = (await api('GET', BASE + '/settings/app_versions')) || [];
+    let savedVersions = [];
+    try { savedVersions = (await api('GET', BASE + '/settings/app_versions')) || []; } catch (e) { savedVersions = []; }
     const savedRows = Array.isArray(savedVersions) ? savedVersions : Object.values(savedVersions);
     const extraVersions = savedRows.filter(v =>
       v && Number.isInteger(Number(v.code)) && Number(v.code) > 0 &&

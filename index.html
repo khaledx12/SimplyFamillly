@@ -417,7 +417,7 @@ function readLatestVer() {
 
 $('addVersionBtn').onclick = async () => {
   const name = $('latestVerCustom').value.trim();
-  if (!/^\\d+(?:\\.\\d+){1,2}$/.test(name)) {
+  if (!/^\d+(?:\.\d+){1,2}$/.test(name)) {
     return say('setMsg', 'اكتبي الإصدار بصيغة صحيحة مثل 2.4.0');
   }
 
@@ -449,11 +449,12 @@ $('addVersionBtn').onclick = async () => {
 async function loadSettings() {
   try {
     const savedVersions = (await api('GET', BASE + '/settings/app_versions')) || [];
-    const extraVersions = Array.isArray(savedVersions) ? savedVersions.filter(v =>
+    const savedRows = Array.isArray(savedVersions) ? savedVersions : Object.values(savedVersions);
+    const extraVersions = savedRows.filter(v =>
       v && Number.isInteger(Number(v.code)) && Number(v.code) > 0 &&
-      /^\\d+(?:\\.\\d+){1,2}$/.test(String(v.name || '')) &&
-      !BASE_APP_VERSIONS.some(b => b.code === Number(v.code))
-    ).map(v => ({ code: Number(v.code), name: String(v.name) })) : [];
+      /^\d+(?:\.\d+){1,2}$/.test(String(v.name || '')) &&
+      !BASE_APP_VERSIONS.some(b => b.code === Number(v.code) || b.name === String(v.name))
+    ).map(v => ({ code: Number(v.code), name: String(v.name) }));
     APP_VERSIONS = [...BASE_APP_VERSIONS, ...extraVersions];
     renderVerOptions();
 

@@ -132,23 +132,15 @@ button:disabled{opacity:.5}
         <button id="saveState">حفظ</button>
         <div class="msg" id="setMsg"></div>
 
-        <!-- حماية القائمة: مفتاح فك التشفير يصل لكل كود اشتراك (للأدمن الرئيسي فقط) -->
-        <div id="menuKeyBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-          <label>🔐 مفتاح تشفير القائمة (من الملف tools/menu.key)</label>
-          <input id="mkInput" type="password" dir="ltr" autocomplete="off" placeholder="الصقي المفتاح هنا">
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button id="mkSave">حفظ المفتاح</button>
-            <button id="mkSync">تحديث المفتاح في كل الأكواد</button>
-          </div>
-          <p class="hint">القائمة على Firebase مشفّرة، ولا يفتحها إلا تطبيق مفعَّل بكود اشتراك صحيح (المفتاح يصل داخل سجل الكود). الأكواد الجديدة تأخذ المفتاح تلقائياً. بعد أي تدوير للمفتاح اضغطي «تحديث المفتاح في كل الأكواد».</p>
-          <div class="msg" id="mkMsg"></div>
-        </div>
-
         <!-- منطقة للأدمن الرئيسي فقط (مخفية افتراضياً) -->
         <div id="dangerBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
           <button class="bad" id="delTransfers">حذف أكواد نقل البيانات</button>
           <p class="hint">يحذف كل أكواد نقل البيانات (transfers) من Firebase نهائياً ولا يمكن التراجع. متاح للأدمن الرئيسي فقط.</p>
           <div class="msg" id="trMsg"></div>
+
+          <button id="mkCleanup" style="margin-top:14px">🧹 حذف مفاتيح التشفير القديمة</button>
+          <p class="hint">القائمة لم تعد مشفّرة (تُقرأ بحساب التطبيق السري فقط). هذا الزر يحذف مفتاح التشفير القديم (menuKey) والحقل mk من كل الأكواد. ينفَّذ مرة واحدة، وقبل نشر القواعد الجديدة.</p>
+          <div class="msg" id="mkCleanMsg"></div>
         </div>
       </div>
     </div>
@@ -193,9 +185,7 @@ $('loginBtn').onclick = async () => {
     ['db','key','email'].forEach(k => localStorage.setItem('bbk_'+k, S[k]));
     $('loginCard').classList.add('hide'); $('app').classList.remove('hide');
     $('dangerBox').classList.toggle('hide', !isMainAdmin());
-    $('menuKeyBox').classList.toggle('hide', !isMainAdmin());
     loadSettings();
-    loadMenuKey();
   } catch (e) {
     say('loginMsg', 'تعذر الدخول: ' + e.message + ' (تأكد من الإيميل وكلمة السر والـ API Key)');
   }
@@ -217,37 +207,23 @@ async function api(method, path, body, query) {
   }
 }
 
-/* ---------- مفتاح تشفير القائمة ---------- */
-let MENU_KEY = '';
-async function loadMenuKey() {
-  try { const v = await api('GET', BASE + '/menuKey'); MENU_KEY = (typeof v === 'string') ? v : ''; } catch (e) { MENU_KEY = ''; }
-  return MENU_KEY;
-}
-function validMenuKey(k) { try { return /^[A-Za-z0-9+\/]+=*$/.test(k) && atob(k).length === 32; } catch (e) { return false; } }
-$('mkSave').onclick = async () => {
-  const k = $('mkInput').value.trim();
-  if (!validMenuKey(k)) return say('mkMsg', 'المفتاح غير صحيح — انسخيه كما هو من الملف menu.key (44 حرفاً تقريباً)');
+/* ---------- تنظيف مفاتيح التشفير القديمة (مرة واحدة) ---------- */
+$('mkCleanup').onclick = async () => {
+  if (!isMainAdmin()) return say('mkCleanMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
+  if (!confirm('حذف مفتاح التشفير القديم من القاعدة ومن كل الأكواد؟')) return;
+  $('mkCleanup').disabled = true;
   try {
-    await api('PUT', BASE + '/menuKey', k);
-    MENU_KEY = k; $('mkInput').value = '';
-    say('mkMsg', 'تم حفظ المفتاح. الآن اضغطي «تحديث المفتاح في كل الأكواد».', true);
-  } catch (e) { say('mkMsg', e.message); }
-};
-$('mkSync').onclick = async () => {
-  try {
-    if (!MENU_KEY) await loadMenuKey();
-    if (!MENU_KEY) return say('mkMsg', 'احفظي المفتاح أولاً');
-    say('mkMsg', 'جاري التحديث...', true);
+    say('mkCleanMsg', 'جاري الحذف...', true);
+    try { await api('DELETE', BASE + '/menuKey'); } catch (e) { /* قد لا يكون موجوداً */ }
     const keys = Object.keys((await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {});
-    let n = 0;
     for (let i = 0; i < keys.length; i += 400) {
       const patch = {};
-      keys.slice(i, i + 400).forEach(c => { patch[c + '/mk'] = MENU_KEY; });
+      keys.slice(i, i + 400).forEach(c => { patch[c + '/mk'] = null; });
       await api('PATCH', BASE + '/codes', patch);
-      n += Object.keys(patch).length;
     }
-    say('mkMsg', 'تم تحديث المفتاح في ' + n + ' كود.', true);
-  } catch (e) { say('mkMsg', e.message); }
+    say('mkCleanMsg', 'تم حذف المفتاح القديم من ' + keys.length + ' كود.', true);
+  } catch (e) { say('mkCleanMsg', e.message); }
+  $('mkCleanup').disabled = false;
 };
 
 /* ---------- التبويبات ---------- */
@@ -286,13 +262,12 @@ $('createBtn').onclick = async () => {
     const data = {};
     Object.keys(out).forEach(c => {
       data[c] = { durationSec, enabled: true, createdAt: { '.sv': 'timestamp' } };
-      if (MENU_KEY) data[c].mk = MENU_KEY;
       if (note) data[c].note = note;
     });
     await api('PATCH', BASE + '/codes', data);
     $('resText').value = Object.keys(data).join('\n');
     $('resCard').classList.remove('hide');
-    say('createMsg', 'تم إنشاء ' + Object.keys(data).length + ' كود' + (MENU_KEY ? '' : ' — تنبيه: مفتاح القائمة غير مضبوط، فلن تفتح هذه الأكواد القائمة حتى تحفظي المفتاح وتضغطي «تحديث المفتاح في كل الأكواد»'), true);
+    say('createMsg', 'تم إنشاء ' + Object.keys(data).length + ' كود', true);
   } catch (e) { say('createMsg', e.message); }
   $('createBtn').disabled = false;
 };
@@ -367,6 +342,8 @@ $('reload').onclick = loadCodes; $('q').oninput = render;
 $('st').onchange = () => $('updBox').classList.toggle('hide', $('st').value !== 'update');
 /* ---------- إصدارات التطبيق المعروفة + الإصدارات التي تضيفينها من اللوحة ---------- */
 const BASE_APP_VERSIONS = [
+  { code: 6, name: '2.6.0' },
+  { code: 5, name: '2.4.1' },
   { code: 4, name: '2.4.0' },
   { code: 3, name: '1.2.0' },
   { code: 2, name: '1.1.0' },

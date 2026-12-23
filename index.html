@@ -119,13 +119,11 @@ button:disabled{opacity:.5}
           <label style="display:flex;gap:8px;align-items:center;color:var(--fg)"><input id="force" type="checkbox" style="width:auto" checked> تحديث إجباري (بدون زر "لاحقاً")</label>
           <label>آخر إصدار للتطبيق (طلب التحديث لا ينطبق عليه ويشتغل عادي)</label>
           <select id="latestVer"></select>
-          <div id="latestVerCustomBox" class="hide" style="margin-top:6px">
-            <div id="versionInputs" style="display:grid;gap:7px">
-              <input class="version-entry" type="text" inputmode="decimal" dir="ltr" placeholder="مثال: 2.5.0" aria-label="اسم الإصدار">
-            </div>
-            <button type="button" class="sec" id="addVersionBtn" title="إضافة خانة إصدار" aria-label="إضافة خانة إصدار" style="margin-top:7px;width:100%">+ إضافة إصدار آخر</button>
+          <div id="latestVerCustomBox" class="row hide" style="margin-top:6px">
+            <input id="latestVerCustom" type="text" inputmode="decimal" dir="ltr" placeholder="مثال: 2.5.0" aria-label="اسم الإصدار">
+            <button type="button" class="sec" id="addVersionBtn" title="إضافة الإصدار إلى القائمة" aria-label="إضافة الإصدار" style="flex:0 0 48px;padding:8px">+</button>
           </div>
-          <p class="hint">اكتبي رقم الإصدار واضغطي «حفظ» مباشرة؛ مش محتاجة تضغطي +. زر + بيضيف خانة جديدة تحتها لكتابة إصدار إضافي. كل إصدار بياخد رقمًا داخليًا تلقائيًا، ولازم versionCode داخل التطبيق يطابق الرقم المعروض.</p>
+          <p class="hint">اكتبي الإصدار بصيغته الكاملة مثل 2.4.0 واضغطي + لإضافته للقائمة. بيتحدد له رقم داخلي تلقائي؛ لازم رقم versionCode داخل التطبيق يطابق الرقم المعروض. وتقدري تضيفي أكتر من إصدار.</p>
           <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
@@ -209,9 +207,7 @@ async function api(method, path, body, query) {
 
 /* ---------- تنظيف مفاتيح التشفير القديمة (مرة واحدة) ---------- */
 $('mkCleanup').onclick = async () => {
-  if (!isMainAdmin()) return say('mkCleanMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
   if (!confirm('حذف مفتاح التشفير القديم من القاعدة ومن كل الأكواد؟')) return;
-  $('mkCleanup').disabled = true;
   try {
     say('mkCleanMsg', 'جاري الحذف...', true);
     try { await api('DELETE', BASE + '/menuKey'); } catch (e) { /* قد لا يكون موجوداً */ }
@@ -223,7 +219,6 @@ $('mkCleanup').onclick = async () => {
     }
     say('mkCleanMsg', 'تم حذف المفتاح القديم من ' + keys.length + ' كود.', true);
   } catch (e) { say('mkCleanMsg', e.message); }
-  $('mkCleanup').disabled = false;
 };
 
 /* ---------- التبويبات ---------- */
@@ -247,7 +242,6 @@ $('createBtn').onclick = async () => {
   const durationSec = Math.round(dur * unit);
   $('createBtn').disabled = true; say('createMsg', 'جاري الإنشاء...', true);
   try {
-    if (!MENU_KEY) await loadMenuKey();
     const existing = (await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {};
     const out = {};
     if (count === 1 && name) {
@@ -387,23 +381,43 @@ function setLatestVer(code) {
 function readLatestVer() {
   const sel = $('latestVer');
   if (!sel.value) return null;
-  if (sel.value === 'custom') return false; // سيتم تسجيل الإصدارات المكتوبة عند الحفظ
+  if (sel.value === 'custom') return false; // لازم تضيفي الإصدار بزر + أولاً
   const code = parseInt(sel.value, 10);
   if (!(code >= 1)) return false;
   const known = APP_VERSIONS.find(v => v.code === code);
   return { code, name: known ? known.name : ('#' + code) };
 }
 
-$('addVersionBtn').onclick = () => {
-  const input = document.createElement('input');
-  input.className = 'version-entry';
-  input.type = 'text';
-  input.inputMode = 'decimal';
-  input.dir = 'ltr';
-  input.placeholder = 'مثال: 2.5.1';
-  input.setAttribute('aria-label', 'اسم إصدار إضافي');
-  $('versionInputs').appendChild(input);
-  input.focus();
+$('addVersionBtn').onclick = async () => {
+  const name = $('latestVerCustom').value.trim();
+  if (!/^\d+(?:\.\d+){1,2}$/.test(name)) {
+    return say('setMsg', 'اكتبي الإصدار بصيغة صحيحة مثل 2.4.0');
+  }
+
+  const existing = APP_VERSIONS.find(v => v.name === name);
+  if (existing) {
+    $('latestVer').value = String(existing.code);
+    $('latestVerCustom').value = '';
+    $('latestVerCustomBox').classList.add('hide');
+    return say('setMsg', 'الإصدار ' + name + ' موجود بالفعل وتم اختياره.', true);
+  }
+
+  const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
+  const added = { code, name };
+  const updated = [added, ...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code))];
+  $('addVersionBtn').disabled = true;
+  try {
+    await api('PUT', BASE + '/settings/app_versions', updated.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code)));
+    APP_VERSIONS = [...BASE_APP_VERSIONS, ...updated.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code))];
+    renderVerOptions();
+    $('latestVer').value = String(code);
+    $('latestVerCustom').value = '';
+    $('latestVerCustomBox').classList.add('hide');
+    say('setMsg', 'تمت إضافة الإصدار ' + name + ' واختياره. الرقم الداخلي المخصص له: ' + code + '. يمكنك إضافة إصدار آخر بزر +.', true);
+  } catch (e) {
+    say('setMsg', 'تعذر حفظ الإصدار: ' + e.message);
+  }
+  $('addVersionBtn').disabled = false;
 };
 async function loadSettings() {
   try {
@@ -429,47 +443,35 @@ $('saveState').onclick = async () => {
   const st = $('st').value, upd = $('upd').value.trim();
   if (st === 'update' && upd && !/^https:\/\//i.test(upd)) return say('setMsg', 'رابط التحديث لازم يبدأ بـ https://');
 
-  $('saveState').disabled = true;
   try {
     let lv = readLatestVer();
     if (st === 'update' && lv === false) {
-      const fields = Array.from(document.querySelectorAll('#versionInputs .version-entry'));
-      const names = fields.map(input => input.value.trim()).filter(Boolean);
-      if (!names.length || names.some(name => !/^\\d+(?:\\.\\d+){1,2}$/.test(name))) {
-        $('saveState').disabled = false;
-        return say('setMsg', 'اكتبي رقم إصدار صحيح مثل 2.5.0، أو اختاري إصدارًا مسجلًا من القائمة.');
+      // لو كتبتي إصدارًا جديدًا ولم تضغطي +، أضيفيه تلقائيًا قبل حفظ إعداد التحديث.
+      const name = $('latestVerCustom').value.trim();
+      if (!/^[0-9]+(?:[.][0-9]+){1,2}$/.test(name)) {
+        return say('setMsg', 'اكتبي الإصدار بصيغة صحيحة مثل 2.5.0، أو اختاري إصدارًا من القائمة.');
       }
 
-      const extras = APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code));
-      let nextCode = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0));
-      const added = [];
-      names.forEach(name => {
-        let version = [...APP_VERSIONS, ...added].find(v => v.name === name);
-        if (!version) {
-          version = { code: ++nextCode, name };
-          added.push(version);
-        }
-        lv = version;
-      });
-      const updatedExtras = [...extras, ...added];
-      if (added.length) {
-        await api('PUT', BASE + '/settings/app_versions', updatedExtras);
-        APP_VERSIONS = [...BASE_APP_VERSIONS, ...updatedExtras];
+      let version = APP_VERSIONS.find(v => v.name === name);
+      if (!version) {
+        const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
+        version = { code, name };
+        const extras = [...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code)), version];
+        await api('PUT', BASE + '/settings/app_versions', extras);
+        APP_VERSIONS = [...BASE_APP_VERSIONS, ...extras];
         renderVerOptions();
       }
-      if (lv) $('latestVer').value = String(lv.code);
-      $('versionInputs').innerHTML = '<input class="version-entry" type="text" inputmode="decimal" dir="ltr" placeholder="مثال: 2.5.0" aria-label="اسم الإصدار">';
+      $('latestVer').value = String(version.code);
+      $('latestVerCustom').value = '';
       $('latestVerCustomBox').classList.add('hide');
+      lv = { code: version.code, name: version.name };
     }
 
     const body = { status: st, message: $('smsg').value.trim(), update_url: upd, force: $('force').checked };
     if (st === 'update' && lv) { body.latest_version = lv.code; body.latest_version_name = lv.name; }
     await api('PUT', BASE + '/settings/app_state', body);
     say('setMsg', 'تم الحفظ — يوصل للتطبيق لحظياً', true);
-  } catch (e) {
-    say('setMsg', 'تعذر الحفظ: ' + e.message);
-  }
-  $('saveState').disabled = false;
+  } catch (e) { say('setMsg', 'تعذر الحفظ: ' + e.message); }
 };
 
 /* ---------- حذف أكواد نقل البيانات (الأدمن الرئيسي فقط) ---------- */

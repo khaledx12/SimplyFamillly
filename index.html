@@ -53,6 +53,7 @@ button:disabled{opacity:.5}
       <button data-t="create" class="on">إنشاء أكواد</button>
       <button data-t="list">الأكواد</button>
       <button data-t="settings">التحكم بالتطبيق</button>
+<button data-t="menuctl" id="tabMenuBtn" class="hide">التحكم في القائمة</button>
     </div>
 
     <!-- إنشاء -->
@@ -101,6 +102,40 @@ button:disabled{opacity:.5}
       <div id="codes"></div>
     </div>
 
+    <!-- التحكم في القائمة -->
+    <div id="tab-menuctl" class="hide">
+      <div class="card">
+        <h2>التحكم في القائمة</h2>
+        <p class="hint">القائمة هي كل ما يظهر فوق الخلفية الخضراء في التطبيق (أندرويد وويندوز). ارفعي ملفاً جديداً فيه كود القائمة بأي اسم، فيستبدل القائمة المنشورة الآن، وتصل للمستخدمين عند فتح التطبيق (أو تُحمَّل في الخلفية).</p>
+        <div id="menuInfo" class="hint" style="line-height:1.9">جاري التحميل...</div>
+        <button type="button" class="sec" id="menuRefresh" style="margin-top:6px">تحديث المعلومات</button>
+
+        <label style="margin-top:14px">ملف القائمة الجديد (أي اسم)</label>
+        <input id="menuFile" type="file" accept=".html,.htm,.json,.txt,.js,text/html,application/json,text/plain">
+        <p class="hint">يقبل: ملف <b>HTML</b> فيه كود القائمة (وسوم style و script وعناصر الصفحة)، أو ملف <b>JSON</b> جاهز (menu_bundle.json). عناصر الخلفية (الأشباح/التوهّج) تُستبعد تلقائياً لأنها داخل التطبيق.</p>
+        <div id="menuParse" class="hint" style="line-height:1.9;white-space:pre-wrap"></div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" id="menuPublish" disabled>نشر القائمة (استبدال القديمة)</button>
+          <button type="button" class="sec" id="menuRollback">استرجاع النسخة السابقة</button>
+        </div>
+        <div class="msg" id="menuMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>تنظيف البيانات المنتهية</h2>
+        <p class="hint">يحذف من Firebase: أكواد النقل (transfers) التي مضى على إنشائها أكثر من المدة المحددة (استُخدمت أم لا)، وأكواد الاشتراك التي مضى على انتهائها أكثر من المدة المحددة. التنظيف التلقائي اليومي يعمل من GitHub Actions (انظري ملف cleanup)، وهذا الزر للتنظيف الفوري.</p>
+        <div class="row">
+          <div><label>عمر كود النقل (أيام)</label><input id="xferTtl" type="number" min="1" value="7"></div>
+          <div><label>مهلة بعد انتهاء كود الاشتراك (أيام)</label><input id="codeGrace" type="number" min="0" value="7"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="sec" id="cleanPreview">معاينة (بدون حذف)</button>
+          <button type="button" id="cleanRun">تنظيف الآن</button>
+        </div>
+        <div class="msg" id="cleanMsg"></div>
+      </div>
+    </div>
+
     <!-- الإعدادات -->
     <div id="tab-settings" class="hide">
       <div class="card">
@@ -123,7 +158,7 @@ button:disabled{opacity:.5}
             <input id="latestVerCustom" type="text" inputmode="decimal" dir="ltr" placeholder="مثال: 2.5.0" aria-label="اسم الإصدار">
             <button type="button" class="sec" id="addVersionBtn" title="إضافة الإصدار إلى القائمة" aria-label="إضافة الإصدار" style="flex:0 0 48px;padding:8px">+</button>
           </div>
-          <p class="hint">اكتبي الإصدار بصيغته الكاملة مثل 2.4.0 واضغطي + لإضافته للقائمة. بيتحدد له رقم داخلي تلقائي؛ لازم رقم versionCode داخل التطبيق يطابق الرقم المعروض. وتقدري تضيفي أكتر من إصدار.</p>
+          <p class="hint">اكتبي الإصدار بصيغته الكاملة مثل 2.4.0 واضغطي + لإضافته للقائمة. الرقم الداخلي يُحسب تلقائياً من الاسم (مثال: 2.5.1 ← 20501) ولازم يكون هو versionCode داخل التطبيق (أندرويد: 2.4.1 = 20401، ويندوز: 2.6.0 = 20600). وتقدري تضيفي أكتر من إصدار.</p>
           <p class="hint">اختاري الإصدار اللي يُعتبر «آخر إصدار»: أي تطبيق رقمه أقل منه تظهر له شاشة طلب التحديث، أما التطبيق بنفس هذا الرقم أو الأحدث فيشتغل عادي ولا يرى الطلب. «بدون تحديد» = الطلب يشمل كل الإصدارات.</p>
         </div>
         <p class="hint">التغيير يوصل للإصدارات الجديدة من التطبيق لحظياً (وللأقدم خلال 30 ثانية تقريباً). عند الإيقاف يتوقف التطبيق في نفس اللحظة وتظهر شاشة بالرسالة ثم يُغلق بعد 5 ثوانٍ. عند التحديث الإجباري تتوقف الصفحة بالكامل (البوتات تقف). ولما ترجعي الحالة "تشغيل" يرجع التطبيق يشتغل لوحده.</p>
@@ -183,6 +218,7 @@ $('loginBtn').onclick = async () => {
     ['db','key','email'].forEach(k => localStorage.setItem('bbk_'+k, S[k]));
     $('loginCard').classList.add('hide'); $('app').classList.remove('hide');
     $('dangerBox').classList.toggle('hide', !isMainAdmin());
+    $('tabMenuBtn').classList.toggle('hide', !isMainAdmin());
     loadSettings();
   } catch (e) {
     say('loginMsg', 'تعذر الدخول: ' + e.message + ' (تأكد من الإيميل وكلمة السر والـ API Key)');
@@ -221,11 +257,149 @@ $('mkCleanup').onclick = async () => {
   } catch (e) { say('mkCleanMsg', e.message); }
 };
 
+/* ---------- التحكم في القائمة ---------- */
+let MENU_PARSED = null;
+function fmtDate(sec) { try { return new Date(sec * 1000).toLocaleString('ar-EG'); } catch (e) { return String(sec); } }
+function kb(n) { return (n / 1024).toFixed(0) + ' KB'; }
+
+async function refreshMenuInfo() {
+  try {
+    const v = await api('GET', BASE + '/menu/version');
+    const bv = await api('GET', BASE + '/menu_backup/version');
+    $('menuInfo').innerHTML = (v ? ('الإصدار المنشور الآن: <b>' + v + '</b> — ' + fmtDate(v)) : 'لا توجد قائمة منشورة بعد')
+      + '<br>' + (bv ? ('النسخة السابقة المحفوظة: ' + bv + ' — ' + fmtDate(bv)) : 'لا توجد نسخة سابقة محفوظة');
+  } catch (e) { $('menuInfo').textContent = 'تعذّر قراءة معلومات القائمة: ' + e.message; }
+}
+$('menuRefresh').onclick = refreshMenuInfo;
+
+/* يحوّل ملف (HTML أو JSON) إلى حزمة {css, html, js[]} */
+function parseMenuText(text) {
+  text = String(text || '').replace(/^\uFEFF/, '');
+  const warns = [];
+  let css = '', html = '', js = [];
+  if (/^\s*\{/.test(text)) {                                   /* حزمة JSON جاهزة */
+    const o = JSON.parse(text);
+    if (typeof o.html !== 'string' || o.js == null) throw new Error('ملف JSON لا يحتوي الحقلين html و js');
+    css = typeof o.css === 'string' ? o.css : '';
+    html = o.html;
+    if (typeof o.js === 'string') js = [o.js];
+    else if (Array.isArray(o.js)) js = o.js.filter(x => typeof x === 'string');
+    else js = Object.keys(o.js).sort((a, b) => a - b).map(k => o.js[k]).filter(x => typeof x === 'string');
+  } else {                                                     /* ملف HTML */
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    doc.querySelectorAll('style').forEach(st => { css += st.textContent + '\n'; });
+    let skipped = 0;
+    doc.querySelectorAll('script').forEach(sc => {
+      if (sc.src || sc.getAttribute('src')) { skipped++; return; }
+      const t = (sc.getAttribute('type') || '').toLowerCase();
+      if (t && t !== 'text/javascript' && t !== 'application/javascript') { skipped++; return; }
+      js.push(sc.textContent);
+    });
+    if (skipped) warns.push('تم تجاهل ' + skipped + ' سكربت خارجي/غير عادي (لا يُدعم داخل القائمة).');
+    const body = doc.body.cloneNode(true);
+    body.querySelectorAll('script,style,link,noscript').forEach(n => n.remove());
+    const bg = body.querySelectorAll('.halloween-decor,.bg-glow,.bg-vignette,#fireCanvas');
+    bg.forEach(n => n.remove());
+    if (bg.length) warns.push('تم استبعاد ' + bg.length + ' عنصر خلفية (موجودة داخل التطبيق).');
+    html = body.innerHTML.trim();
+    if (doc.querySelectorAll('link[rel="stylesheet"]').length) warns.push('تم تجاهل روابط CSS خارجية (FontAwesome مضمّن في التطبيق).');
+  }
+  if (html.length < 50) throw new Error('محتوى القائمة (HTML) فارغ أو قصير جداً');
+  if (!js.length) throw new Error('لا يوجد أي كود JavaScript داخل الملف');
+  const errs = [];
+  js.forEach((code, i) => { try { new Function(code); } catch (e) { errs.push('سكربت رقم ' + (i + 1) + ': ' + e.message); } });
+  return { css: css.trim(), html, js, warns, errs };
+}
+
+$('menuFile').onchange = async () => {
+  MENU_PARSED = null; $('menuPublish').disabled = true; $('menuParse').textContent = ''; say('menuMsg', '');
+  const f = $('menuFile').files[0]; if (!f) return;
+  try {
+    const p = parseMenuText(await f.text());
+    let t = 'الملف: ' + f.name + '\nCSS: ' + kb(p.css.length) + ' | HTML: ' + kb(p.html.length) + ' | سكربتات: ' + p.js.length + ' (' + kb(p.js.join('').length) + ')';
+    p.warns.forEach(w => { t += '\n⚠ ' + w; });
+    if (p.errs.length) { t += '\n❌ أخطاء صياغة (لن يُنشر):\n' + p.errs.join('\n'); $('menuParse').textContent = t; return; }
+    t += '\n✅ الفحص سليم. اضغطي «نشر القائمة».';
+    MENU_PARSED = p; $('menuParse').textContent = t; $('menuPublish').disabled = false;
+  } catch (e) { $('menuParse').textContent = '❌ ' + e.message; }
+};
+
+$('menuPublish').onclick = async () => {
+  if (!isMainAdmin()) return say('menuMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
+  if (!MENU_PARSED) return;
+  if (!confirm('سيتم استبدال القائمة المنشورة الآن بالقائمة الجديدة، وتُحفظ القديمة كنسخة سابقة. متابعة؟')) return;
+  $('menuPublish').disabled = true; say('menuMsg', 'جاري النشر...', true);
+  try {
+    const cur = await api('GET', BASE + '/menu');
+    if (cur && typeof cur.html === 'string') await api('PUT', BASE + '/menu_backup', cur);      /* نسخة احتياطية قبل الاستبدال */
+    const bundle = { version: Math.floor(Date.now() / 1000), css: MENU_PARSED.css, html: MENU_PARSED.html, js: MENU_PARSED.js };
+    await api('PUT', BASE + '/menu', bundle);
+    say('menuMsg', 'تم نشر القائمة (إصدار ' + bundle.version + '). تصل للمستخدمين عند فتح التطبيق.', true);
+    MENU_PARSED = null; $('menuFile').value = ''; $('menuParse').textContent = '';
+    refreshMenuInfo();
+  } catch (e) { say('menuMsg', 'فشل النشر: ' + e.message); $('menuPublish').disabled = false; }
+};
+
+$('menuRollback').onclick = async () => {
+  if (!isMainAdmin()) return say('menuMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
+  try {
+    const back = await api('GET', BASE + '/menu_backup');
+    if (!back || typeof back.html !== 'string') return say('menuMsg', 'لا توجد نسخة سابقة محفوظة');
+    if (!confirm('استرجاع النسخة السابقة من القائمة؟ (القائمة الحالية تُحفظ بدلها)')) return;
+    const cur = await api('GET', BASE + '/menu');
+    const restored = Object.assign({}, back, { version: Math.floor(Date.now() / 1000) });
+    await api('PUT', BASE + '/menu', restored);
+    if (cur && typeof cur.html === 'string') await api('PUT', BASE + '/menu_backup', cur);
+    say('menuMsg', 'تم استرجاع النسخة السابقة (إصدار ' + restored.version + ').', true);
+    refreshMenuInfo();
+  } catch (e) { say('menuMsg', 'فشل الاسترجاع: ' + e.message); }
+};
+
+/* ---------- تنظيف البيانات المنتهية ---------- */
+async function pool(items, n, fn) {
+  const out = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const k = items[i++]; out.push(await fn(k)); }
+  }));
+  return out;
+}
+async function runCleanup(dry) {
+  if (!isMainAdmin()) return say('cleanMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
+  const ttl = Math.max(1, +$('xferTtl').value || 7) * 86400000, grace = Math.max(0, +$('codeGrace').value) * 86400000;
+  $('cleanPreview').disabled = $('cleanRun').disabled = true; say('cleanMsg', 'جاري الفحص...', true);
+  try {
+    const now = Date.now();
+    const tKeys = Object.keys((await api('GET', BASE + '/transfers', undefined, 'shallow=true')) || {});
+    const tOld = (await pool(tKeys, 8, async k => { const t = await api('GET', BASE + '/transfers/' + k + '/t'); return (typeof t === 'number' && now - t > ttl) ? k : null; })).filter(Boolean);
+    const cKeys = Object.keys((await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {});
+    const cOld = (await pool(cKeys, 8, async k => {
+      const r = await api('GET', BASE + '/codes/' + k); if (!r) return null;
+      const act = Number(r.activatedAt) || 0, dur = Number(r.durationSec) || 0;
+      return (act > 0 && dur > 0 && now - (act + dur * 1000) > grace) ? k : null;
+    })).filter(Boolean);
+    const summary = 'أكواد النقل المنتهية: ' + tOld.length + ' من ' + tKeys.length + ' | أكواد الاشتراك المنتهية (+المهلة): ' + cOld.length + ' من ' + cKeys.length;
+    if (dry) { say('cleanMsg', 'معاينة — ' + summary, true); return; }
+    if (!tOld.length && !cOld.length) { say('cleanMsg', 'لا يوجد شيء للحذف. ' + summary, true); return; }
+    if (!confirm('سيتم حذف ' + tOld.length + ' كود نقل و' + cOld.length + ' كود اشتراك منتهٍ. متابعة؟')) { say('cleanMsg', 'أُلغي'); return; }
+    for (const [path, list] of [['/transfers', tOld], ['/codes', cOld]]) {
+      for (let i = 0; i < list.length; i += 200) {
+        const patch = {}; list.slice(i, i + 200).forEach(k => { patch[k] = null; });
+        await api('PATCH', BASE + path, patch);
+      }
+    }
+    say('cleanMsg', 'تم الحذف — ' + summary, true);
+  } catch (e) { say('cleanMsg', 'فشل: ' + e.message); }
+  finally { $('cleanPreview').disabled = $('cleanRun').disabled = false; }
+}
+$('cleanPreview').onclick = () => runCleanup(true);
+$('cleanRun').onclick = () => runCleanup(false);
+
 /* ---------- التبويبات ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['create','list','settings'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== b.dataset.t));
+  ['create','list','settings','menuctl'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== b.dataset.t));
   if (b.dataset.t === 'list') loadCodes();
+  if (b.dataset.t === 'menuctl') refreshMenuInfo();
 });
 
 /* ---------- إنشاء أكواد ---------- */
@@ -335,14 +509,13 @@ $('reload').onclick = loadCodes; $('q').oninput = render;
 /* ---------- التحكم بالتطبيق ---------- */
 $('st').onchange = () => $('updBox').classList.toggle('hide', $('st').value !== 'update');
 /* ---------- إصدارات التطبيق المعروفة + الإصدارات التي تضيفينها من اللوحة ---------- */
-const BASE_APP_VERSIONS = [
-  { code: 6, name: '2.6.0' },
-  { code: 5, name: '2.4.1' },
-  { code: 4, name: '2.4.0' },
-  { code: 3, name: '1.2.0' },
-  { code: 2, name: '1.1.0' },
-  { code: 1, name: '1.0.0' }
-];
+/* الرقم الداخلي (versionCode) يُحسب من اسم الإصدار نفسه: major*10000 + minor*100 + patch  (مثال: 2.5.1 ← 20501).
+   بهذا يكون الترتيب منطقياً دائماً، ولا يتصادم رقم إصدار جديد مع أرقام النسخ الموجودة. */
+function codeOf(name) {
+  const p = String(name).split('.').map(n => parseInt(n, 10) || 0);
+  return (p[0] || 0) * 10000 + (p[1] || 0) * 100 + (p[2] || 0);
+}
+const BASE_APP_VERSIONS = ['2.6.0', '2.4.1', '2.4.0', '1.2.0', '1.1.0', '1.0.0'].map(n => ({ code: codeOf(n), name: n }));
 let APP_VERSIONS = [...BASE_APP_VERSIONS];
 
 function renderVerOptions() {
@@ -359,8 +532,10 @@ function renderVerOptions() {
   sel.onchange = () => $('latestVerCustomBox').classList.toggle('hide', sel.value !== 'custom');
 })();
 
-function setLatestVer(code) {
-  const sel = $('latestVer'), c = parseInt(code, 10);
+function setLatestVer(code, name) {
+  const sel = $('latestVer');
+  let c = parseInt(code, 10);
+  if (name && /^\d+(?:\.\d+){1,2}$/.test(String(name)) && !APP_VERSIONS.some(v => v.code === c)) c = codeOf(name);   /* رقم قديم: نعتمد الاسم */
   if (!(c > 0)) {
     sel.value = '';
     $('latestVerCustomBox').classList.add('hide');
@@ -370,7 +545,7 @@ function setLatestVer(code) {
   } else {
     const opt = document.createElement('option');
     opt.value = String(c);
-    opt.textContent = 'إصدار رقم ' + c + ' (قديم/غير مسجل)';
+    opt.textContent = (name ? 'إصدار ' + name + ' ' : 'إصدار ') + '(رقم ' + c + ')';
     sel.insertBefore(opt, sel.querySelector('option[value="custom"]'));
     sel.value = String(c);
     $('latestVerCustomBox').classList.add('hide');
@@ -402,7 +577,7 @@ $('addVersionBtn').onclick = async () => {
     return say('setMsg', 'الإصدار ' + name + ' موجود بالفعل وتم اختياره.', true);
   }
 
-  const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
+  const code = codeOf(name);
   const added = { code, name };
   const updated = [added, ...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code))];
   $('addVersionBtn').disabled = true;
@@ -413,7 +588,7 @@ $('addVersionBtn').onclick = async () => {
     $('latestVer').value = String(code);
     $('latestVerCustom').value = '';
     $('latestVerCustomBox').classList.add('hide');
-    say('setMsg', 'تمت إضافة الإصدار ' + name + ' واختياره. الرقم الداخلي المخصص له: ' + code + '. يمكنك إضافة إصدار آخر بزر +.', true);
+    say('setMsg', 'تمت إضافة الإصدار ' + name + ' واختياره. الرقم الداخلي (يُحسب من الاسم): ' + code + ' — لازم يكون هو versionCode داخل التطبيق. يمكنك إضافة إصدار آخر بزر +.', true);
   } catch (e) {
     say('setMsg', 'تعذر حفظ الإصدار: ' + e.message);
   }
@@ -424,18 +599,21 @@ async function loadSettings() {
     let savedVersions = [];
     try { savedVersions = (await api('GET', BASE + '/settings/app_versions')) || []; } catch (e) { savedVersions = []; }
     const savedRows = Array.isArray(savedVersions) ? savedVersions : Object.values(savedVersions);
-    const extraVersions = savedRows.filter(v =>
-      v && Number.isInteger(Number(v.code)) && Number(v.code) > 0 &&
-      /^\d+(?:\.\d+){1,2}$/.test(String(v.name || '')) &&
-      !BASE_APP_VERSIONS.some(b => b.code === Number(v.code) || b.name === String(v.name))
-    ).map(v => ({ code: Number(v.code), name: String(v.name) }));
+    const seen = new Set(BASE_APP_VERSIONS.map(b => b.name));
+    const extraVersions = [];
+    savedRows.forEach(v => {
+      const name = v ? String(v.name || '') : '';
+      if (!/^\d+(?:\.\d+){1,2}$/.test(name) || seen.has(name)) return;
+      seen.add(name);
+      extraVersions.push({ code: codeOf(name), name });                /* الرقم من الاسم، وليس الرقم القديم المحفوظ */
+    });
     APP_VERSIONS = [...BASE_APP_VERSIONS, ...extraVersions];
     renderVerOptions();
 
     const a = (await api('GET', BASE + '/settings/app_state')) || {};
     $('st').value = a.status || 'on'; $('smsg').value = a.message || '';
     $('upd').value = a.update_url || ''; $('force').checked = a.force !== false;
-    setLatestVer(a.latest_version);
+    setLatestVer(a.latest_version, a.latest_version_name);
     $('st').onchange();
   } catch (e) { /* تجاهل */ }
 }
@@ -454,7 +632,7 @@ $('saveState').onclick = async () => {
 
       let version = APP_VERSIONS.find(v => v.name === name);
       if (!version) {
-        const code = Math.max(0, ...APP_VERSIONS.map(v => Number(v.code) || 0)) + 1;
+        const code = codeOf(name);
         version = { code, name };
         const extras = [...APP_VERSIONS.filter(v => !BASE_APP_VERSIONS.some(b => b.code === v.code)), version];
         await api('PUT', BASE + '/settings/app_versions', extras);

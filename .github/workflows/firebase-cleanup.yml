@@ -1,1 +1,24 @@
+name: Firebase cleanup
 
+# يعمل يومياً 03:17 بتوقيت UTC، ويمكن تشغيله يدوياً من تبويب Actions
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Delete expired transfer codes and expired subscription codes
+        run: node cleanup/cleanup.js
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FB_ADMIN_EMAIL: ${{ secrets.FB_ADMIN_EMAIL }}
+          FB_ADMIN_PASSWORD: ${{ secrets.FB_ADMIN_PASSWORD }}
+          TRANSFER_TTL_DAYS: '7'
+          CODES_GRACE_DAYS: '7'

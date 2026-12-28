@@ -506,6 +506,8 @@ async function act(k, a) {
         ? Math.ceil(Math.max(0, (now - Number(c.activatedAt)) / 1000) + days * 86400)
         : Math.ceil(days * 86400);
       await api('PUT', BASE + '/codes/' + k + '/durationSec', durationSec);
+      // الكود غير المستخدم يحتفظ بالمدة فقط؛ لا يبدأ احتسابها إلا عند أول تفعيل من التطبيق.
+      if (!used) await api('DELETE', BASE + '/codes/' + k + '/activatedAt');
       await loadCodes();
       return say('listMsg', used
         ? 'تم ضبط المتبقي للكود ' + k + ' إلى ' + days + ' يوم من الآن.'

@@ -106,7 +106,7 @@ button:disabled{opacity:.5}
     <div id="tab-menuctl" class="hide">
       <div class="card">
         <h2>التحكم في القائمة</h2>
-        <p class="hint">القائمة هي كل ما يظهر فوق الخلفية الخضراء في التطبيق (أندرويد وويندوز). ارفعي ملفاً جديداً فيه كود القائمة بأي اسم، فيستبدل القائمة المنشورة الآن، وتصل للمستخدمين عند فتح التطبيق (أو تُحمَّل في الخلفية).</p>
+        <p class="hint">القائمة هي كل ما يظهر فوق الخلفية الخضراء في التطبيق (أندرويد وويندوز). عند نشر ملف جديد، يتم استبدال القائمة الحالية وحذف النسخة السابقة والنسخ الاحتياطية تلقائياً؛ يحتفظ Firebase بآخر قائمة منشورة فقط.</p>
         <div id="menuInfo" class="hint" style="line-height:1.9">جاري التحميل...</div>
         <button type="button" class="sec" id="menuRefresh" style="margin-top:6px">تحديث المعلومات</button>
 
@@ -116,14 +116,13 @@ button:disabled{opacity:.5}
         <div id="menuParse" class="hint" style="line-height:1.9;white-space:pre-wrap"></div>
         <div class="row" style="margin-top:8px">
           <button type="button" id="menuPublish" disabled>نشر القائمة (استبدال القديمة)</button>
-          <button type="button" class="sec" id="menuRollback">استرجاع النسخة السابقة</button>
         </div>
         <div class="msg" id="menuMsg"></div>
       </div>
 
       <div class="card">
         <h2>تنظيف البيانات المنتهية</h2>
-        <p class="hint">يحذف من Firebase: أكواد النقل (transfers) التي مضى على إنشائها أكثر من المدة المحددة (استُخدمت أم لا)، وأكواد الاشتراك التي مضى على انتهائها أكثر من المدة المحددة. التنظيف التلقائي اليومي يعمل من GitHub Actions (انظري ملف cleanup)، وهذا الزر للتنظيف الفوري.</p>
+        <p class="hint">يحذف من Firebase أكواد النقل حسب عمرها المحدد، وأكواد الاشتراك التي انتهت مدتها بالفعل. التنظيف التلقائي اليومي يعمل من GitHub Actions، وهذا الزر للتنظيف الفوري.</p>
         <div class="row">
           <div><label>عمر كود النقل (أيام)</label><input id="xferTtl" type="number" min="1" value="7"></div>
           <div><label>مهلة بعد انتهاء كود الاشتراك (أيام)</label><input id="codeGrace" type="number" min="0" value="7"></div>
@@ -167,8 +166,8 @@ button:disabled{opacity:.5}
 
         <!-- منطقة للأدمن الرئيسي فقط (مخفية افتراضياً) -->
         <div id="dangerBox" class="hide" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-          <button class="bad" id="delTransfers">حذف أكواد نقل البيانات</button>
-          <p class="hint">يحذف كل أكواد نقل البيانات (transfers) من Firebase نهائياً ولا يمكن التراجع. متاح للأدمن الرئيسي فقط.</p>
+          <button class="bad" id="delTransfers">حذف أكواد النقل والمنتهية</button>
+          <p class="hint">يحذف كل أكواد نقل البيانات، بالإضافة إلى أكواد المستخدمين التي انتهت مدتها بالفعل (سواء كانت مستخدمة أو موقوفة). متاح للأدمن الرئيسي فقط.</p>
           <div class="msg" id="trMsg"></div>
 
           <button id="mkCleanup" style="margin-top:14px">🧹 حذف مفاتيح التشفير القديمة</button>
@@ -265,9 +264,9 @@ function kb(n) { return (n / 1024).toFixed(0) + ' KB'; }
 async function refreshMenuInfo() {
   try {
     const v = await api('GET', BASE + '/menu/version');
-    const bv = await api('GET', BASE + '/menu_backup/version');
-    $('menuInfo').innerHTML = (v ? ('الإصدار المنشور الآن: <b>' + v + '</b> — ' + fmtDate(v)) : 'لا توجد قائمة منشورة بعد')
-      + '<br>' + (bv ? ('النسخة السابقة المحفوظة: ' + bv + ' — ' + fmtDate(bv)) : 'لا توجد نسخة سابقة محفوظة');
+    $('menuInfo').innerHTML = v
+      ? ('الإصدار المنشور الآن: <b>' + v + '</b> — ' + fmtDate(v) + '<br>يتم الاحتفاظ بآخر إصدار فقط، وحذف السابق تلقائياً عند النشر.')
+      : 'لا توجد قائمة منشورة بعد';
   } catch (e) { $('menuInfo').textContent = 'تعذّر قراءة معلومات القائمة: ' + e.message; }
 }
 $('menuRefresh').onclick = refreshMenuInfo;
@@ -327,35 +326,29 @@ $('menuFile').onchange = async () => {
 $('menuPublish').onclick = async () => {
   if (!isMainAdmin()) return say('menuMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
   if (!MENU_PARSED) return;
-  if (!confirm('سيتم استبدال القائمة المنشورة الآن بالقائمة الجديدة، وتُحفظ القديمة كنسخة سابقة. متابعة؟')) return;
+  if (!confirm('سيتم نشر القائمة الجديدة واستبدال الحالية وحذف النسخة السابقة والنسخ الاحتياطية نهائياً. متابعة؟')) return;
   $('menuPublish').disabled = true; say('menuMsg', 'جاري النشر...', true);
   try {
-    const cur = await api('GET', BASE + '/menu');
-    if (cur && typeof cur.html === 'string') await api('PUT', BASE + '/menu_backup', cur);      /* نسخة احتياطية قبل الاستبدال */
     const bundle = { version: Math.floor(Date.now() / 1000), css: MENU_PARSED.css, html: MENU_PARSED.html, js: MENU_PARSED.js };
     await api('PUT', BASE + '/menu', bundle);
-    say('menuMsg', 'تم نشر القائمة (إصدار ' + bundle.version + '). تصل للمستخدمين عند فتح التطبيق.', true);
+    try {
+      await api('DELETE', BASE + '/menu_backup');
+    } catch (cleanupError) {
+      say('menuMsg', 'تم نشر القائمة الجديدة، لكن تعذر حذف النسخة الاحتياطية القديمة: ' + cleanupError.message);
+      MENU_PARSED = null; $('menuFile').value = ''; $('menuParse').textContent = '';
+      refreshMenuInfo();
+      return;
+    }
+    say('menuMsg', 'تم نشر القائمة الجديدة وحذف كل النسخ السابقة. يحتفظ Firebase بآخر إصدار فقط.', true);
     MENU_PARSED = null; $('menuFile').value = ''; $('menuParse').textContent = '';
     refreshMenuInfo();
-  } catch (e) { say('menuMsg', 'فشل النشر: ' + e.message); $('menuPublish').disabled = false; }
+  } catch (e) {
+    say('menuMsg', 'فشل النشر: ' + e.message);
+    $('menuPublish').disabled = false;
+  }
 };
 
-$('menuRollback').onclick = async () => {
-  if (!isMainAdmin()) return say('menuMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
-  try {
-    const back = await api('GET', BASE + '/menu_backup');
-    if (!back || typeof back.html !== 'string') return say('menuMsg', 'لا توجد نسخة سابقة محفوظة');
-    if (!confirm('استرجاع النسخة السابقة من القائمة؟ (القائمة الحالية تُحفظ بدلها)')) return;
-    const cur = await api('GET', BASE + '/menu');
-    const restored = Object.assign({}, back, { version: Math.floor(Date.now() / 1000) });
-    await api('PUT', BASE + '/menu', restored);
-    if (cur && typeof cur.html === 'string') await api('PUT', BASE + '/menu_backup', cur);
-    say('menuMsg', 'تم استرجاع النسخة السابقة (إصدار ' + restored.version + ').', true);
-    refreshMenuInfo();
-  } catch (e) { say('menuMsg', 'فشل الاسترجاع: ' + e.message); }
-};
-
-/* ---------- تنظيف البيانات المنتهية ---------- */
+/* ---------- تنظيف البيانات المنتهية ---------- *//* ---------- تنظيف البيانات المنتهية ---------- */
 async function pool(items, n, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
@@ -483,6 +476,7 @@ function render() {
       '<div class="btns"><button class="sec" data-a="copy">نسخ</button>' +
       '<button class="sec" data-a="toggle">' + (c.enabled === false ? 'تشغيل' : 'إيقاف') + '</button>' +
       '<button class="sec" data-a="reset">إعادة تشغيل</button>' +
+      '<button class="sec" data-a="control">تحكم</button>' +
       '<button class="bad" data-a="del">حذف</button></div>';
     div.querySelectorAll('button').forEach(b => b.onclick = () => act(k, b.dataset.a));
     box.appendChild(div);
@@ -491,6 +485,32 @@ function render() {
 async function act(k, a) {
   try {
     if (a === 'copy') { await navigator.clipboard.writeText(k); return say('listMsg', 'تم نسخ ' + k, true); }
+    if (a === 'control') {
+      const c = ALL[k];
+      if (!c) throw new Error('الكود غير موجود في القائمة');
+      const used = Number(c.activatedAt) > 0;
+      const now = Date.now();
+      const currentDays = used
+        ? Math.max(0, (Number(c.activatedAt) + (Number(c.durationSec) || 0) * 1000 - now) / 86400000)
+        : Math.max(0.01, (Number(c.durationSec) || 86400) / 86400);
+      const entered = prompt(
+        used
+          ? 'اكتبي عدد الأيام المتبقية الجديد للكود ' + k + '\\nسيبدأ العدد من الآن، وسيتم استبدال المتبقي الحالي.'
+          : 'اكتبي مدة الكود الجديد بالأيام للكود ' + k,
+        String(Number(currentDays.toFixed(2)))
+      );
+      if (entered === null) return;
+      const days = Number(String(entered).trim().replace(',', '.'));
+      if (!Number.isFinite(days) || days <= 0) return say('listMsg', 'اكتبي عدد أيام أكبر من صفر.');
+      const durationSec = used
+        ? Math.ceil(Math.max(0, (now - Number(c.activatedAt)) / 1000) + days * 86400)
+        : Math.ceil(days * 86400);
+      await api('PUT', BASE + '/codes/' + k + '/durationSec', durationSec);
+      await loadCodes();
+      return say('listMsg', used
+        ? 'تم ضبط المتبقي للكود ' + k + ' إلى ' + days + ' يوم من الآن.'
+        : 'تم ضبط مدة الكود ' + k + ' إلى ' + days + ' يوم.', true);
+    }
     if (a === 'toggle') await api('PUT', BASE + '/codes/' + k + '/enabled', ALL[k].enabled === false);
     if (a === 'reset') {
       if (!confirm('إعادة تشغيل الكود: يتفك ارتباطه بالجهاز وتبدأ مدته من جديد عند التفعيل القادم. متأكد؟')) return;
@@ -655,16 +675,42 @@ $('saveState').onclick = async () => {
 /* ---------- حذف أكواد نقل البيانات (الأدمن الرئيسي فقط) ---------- */
 $('delTransfers').onclick = async () => {
   if (!isMainAdmin()) return say('trMsg', 'هذا الإجراء للأدمن الرئيسي فقط');
-  $('delTransfers').disabled = true; say('trMsg', 'جاري الفحص...', true);
+  $('delTransfers').disabled = true; say('trMsg', 'جاري فحص أكواد النقل والاشتراكات...', true);
   try {
-    const ex = await api('GET', TRANSFERS_PATH, undefined, 'shallow=true');
-    const n = ex ? Object.keys(ex).length : 0;
-    if (!n) { say('trMsg', 'لا توجد أكواد نقل بيانات لحذفها', true); $('delTransfers').disabled = false; return; }
-    if (!confirm('سيتم حذف ' + n + ' كود نقل بيانات نهائياً من Firebase ولا يمكن التراجع. متأكدة؟')) { say('trMsg', ''); $('delTransfers').disabled = false; return; }
-    await api('DELETE', TRANSFERS_PATH);
-    say('trMsg', 'تم حذف ' + n + ' كود نقل بيانات بالكامل', true);
-  } catch (e) { say('trMsg', e.message); }
-  $('delTransfers').disabled = false;
+    const now = Date.now();
+    const transferKeys = Object.keys((await api('GET', TRANSFERS_PATH, undefined, 'shallow=true')) || {});
+    const codeKeys = Object.keys((await api('GET', BASE + '/codes', undefined, 'shallow=true')) || {});
+    const expiredCodes = (await pool(codeKeys, 8, async k => {
+      const c = await api('GET', BASE + '/codes/' + k);
+      if (!c) return null;
+      const activatedAt = Number(c.activatedAt) || 0;
+      const durationSec = Number(c.durationSec) || 0;
+      return activatedAt > 0 && durationSec > 0 && activatedAt + durationSec * 1000 <= now ? k : null;
+    })).filter(Boolean);
+
+    const transferCount = transferKeys.length;
+    const expiredCount = expiredCodes.length;
+    if (!transferCount && !expiredCount) {
+      say('trMsg', 'لا توجد أكواد نقل أو أكواد مستخدمين منتهية للحذف.', true);
+      return;
+    }
+    if (!confirm('سيتم حذف ' + transferCount + ' كود نقل بيانات و' + expiredCount + ' كود مستخدم منتهي نهائياً. لا يمكن التراجع. متابعة؟')) {
+      say('trMsg', 'أُلغي الحذف.');
+      return;
+    }
+
+    if (transferCount) await api('DELETE', TRANSFERS_PATH);
+    for (let i = 0; i < expiredCodes.length; i += 200) {
+      const patch = {};
+      expiredCodes.slice(i, i + 200).forEach(k => { patch[k] = null; });
+      await api('PATCH', BASE + '/codes', patch);
+    }
+    say('trMsg', 'تم حذف ' + transferCount + ' كود نقل و' + expiredCount + ' كود مستخدم منتهي.', true);
+  } catch (e) {
+    say('trMsg', 'فشل الحذف: ' + e.message);
+  } finally {
+    $('delTransfers').disabled = false;
+  }
 };
 </script>
 </body>

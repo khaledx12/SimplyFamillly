@@ -527,6 +527,10 @@ async function loadCodes() {
   try { ALL = (await api('GET', BASE + '/codes')) || {}; render(); } catch (e) { say('listMsg', e.message); }
 }
 $('reload').onclick = loadCodes; $('q').oninput = render;
+// تحديث العد التنازلي بصرياً كل ثانية أثناء فتح تبويب الأكواد، دون طلب بيانات جديدة من Firebase.
+setInterval(() => {
+  if (!$('tab-list').classList.contains('hide') && !document.hidden) render();
+}, 1000);
 
 /* ---------- التحكم بالتطبيق ---------- */
 $('st').onchange = () => $('updBox').classList.toggle('hide', $('st').value !== 'update');

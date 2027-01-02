@@ -28,9 +28,103 @@ button:disabled{opacity:.5}
 .t-off{background:rgba(255,107,125,.15);color:var(--bad)}.t-exp{background:rgba(255,200,87,.15);color:var(--warn)}
 .meta{font-size:12px;color:var(--mut);margin:4px 0 8px}.btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{padding:6px 10px;font-size:13px}
 .hide{display:none}.hint{font-size:12px;color:var(--mut)}
+
+/* Cute Green Zombie theme */
+:root{
+ --bg:#071b12;--card:rgba(13,43,29,.88);--line:#286342;--fg:#efffee;
+ --mut:#a7c9ad;--acc:#8cff65;--bad:#ff8290;--warn:#ffd36e;
+ --mint:#c5ff9b;--deep:#06140e;--glow:rgba(116,255,108,.18)
+}
+html{min-height:100%;background:var(--bg)}
+body{
+ min-height:100vh;overflow-x:hidden;position:relative;
+ background:
+ radial-gradient(ellipse at 15% 12%,rgba(75,190,91,.20),transparent 34%),
+ radial-gradient(ellipse at 88% 78%,rgba(40,145,86,.18),transparent 36%),
+ linear-gradient(145deg,#06170f 0%,#0a2819 48%,#07190f 100%);
+ color:var(--fg);font-family:"Trebuchet MS",Tahoma,Arial,sans-serif
+}
+body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:0;border-radius:50%;filter:blur(2px)}
+body:before{width:360px;height:360px;top:-150px;right:-100px;background:radial-gradient(circle,var(--glow),transparent 70%)}
+body:after{width:420px;height:420px;bottom:-190px;left:-130px;background:radial-gradient(circle,rgba(115,255,135,.13),transparent 70%)}
+.wrap{position:relative;z-index:2;max-width:760px;padding:22px 15px 42px}
+h1{font-size:clamp(23px,5vw,30px);font-weight:900;letter-spacing:.2px;color:#baff91;text-shadow:0 0 22px rgba(140,255,101,.28);text-align:center;margin:12px 0 22px}
+h1:before{content:"🧟‍♂️ ";font-size:.9em}
+h2{color:#d8ffc7;font-size:17px;font-weight:800}
+.card{
+ background:linear-gradient(145deg,rgba(18,59,39,.94),rgba(9,34,23,.94));
+ border:1px solid rgba(143,255,133,.24);border-radius:22px;padding:17px;
+ box-shadow:0 12px 35px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.045);
+ backdrop-filter:blur(10px)
+}
+label{color:#b9d9bb;font-weight:700}
+input,select,textarea{
+ background:#071d13;color:#f1ffec;border:1px solid #356c48;border-radius:13px;
+ padding:11px 12px;outline:none;transition:border-color .2s,box-shadow .2s
+}
+input:focus,select:focus,textarea:focus{border-color:#a2ff76;box-shadow:0 0 0 3px rgba(140,255,101,.13)}
+input::placeholder,textarea::placeholder{color:#789b80}
+button{
+ background:linear-gradient(135deg,#b5ff82,#69dc63);color:#092010;border-radius:14px;
+ box-shadow:0 5px 14px rgba(100,220,90,.16);transition:transform .18s,filter .18s
+}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:#1b4931;color:#eaffdf;border:1px solid #39784e;box-shadow:none}
+button.bad{background:#512832;color:#ffc2c8;border:1px solid #87434c;box-shadow:none}
+.tabs{gap:8px;flex-wrap:wrap}
+.tabs button{background:#123a27;color:#ccebd0;border:1px solid #2c6844;border-radius:13px;box-shadow:none}
+.tabs button.on{background:linear-gradient(135deg,#b5ff82,#69dc63);color:#092010;border-color:transparent}
+.code{background:rgba(5,27,17,.76);border:1px solid #2b6541;border-radius:16px}
+.t-new{background:#244631;color:#d0f1ce}.t-on{background:rgba(140,255,101,.17);color:#aaff86}
+.t-off{background:rgba(255,130,144,.15);color:#ff9aa5}.t-exp{background:rgba(255,211,110,.16);color:#ffdc8c}
+.msg{font-weight:700}.ok{color:#aaff86}.err{color:#ff9aa5}
+.hint,.meta{color:#a2c3a6}
+#loginCard{max-width:470px;margin:7vh auto 0;padding:25px;border-radius:26px}
+#loginCard h2{text-align:center;font-size:21px;margin:0 0 18px}
+#loginCard h2:before{content:"🧟 ";font-size:1.1em}
+#loginCard input:not([type=hidden]){margin-top:4px}
+#loginBtn{width:100%;margin-top:5px;font-size:16px}
+.zombie-scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.zombie{
+ position:absolute;opacity:.23;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3));
+ animation:zombieFloat 6s ease-in-out infinite
+}
+.zombie svg{width:100%;height:100%;overflow:visible}
+.zombie.z1{width:112px;height:132px;left:3%;top:18%;animation-delay:-1s}
+.zombie.z2{width:86px;height:102px;right:4%;top:57%;animation-delay:-3s}
+.zombie.z3{width:70px;height:84px;left:15%;bottom:5%;animation-delay:-4.5s;opacity:.15}
+@keyframes zombieFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-18px) rotate(5deg)}}
+@media(max-width:520px){.zombie.z1{left:-22px;top:17%;width:86px}.zombie.z2{right:-18px;width:72px}.zombie.z3{left:2%}}
+
 </style>
 </head>
 <body>
+
+<div class="zombie-scene" aria-hidden="true">
+ <div class="zombie z1"><svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+  <path d="M25 76Q12 91 18 119L35 112 43 136 59 116 78 136 83 111 105 119Q111 91 94 75Z" fill="#67c96b" stroke="#b5ff9b" stroke-width="3"/>
+  <path d="M24 65Q16 23 54 15Q96 10 101 54L94 83Q83 103 55 101Q25 97 24 65Z" fill="#8be879" stroke="#d0ffb7" stroke-width="3"/>
+  <path d="M28 43L18 31 37 35M86 27L103 15 98 39" fill="#8be879" stroke="#d0ffb7" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="45" cy="57" rx="10" ry="13" fill="#fff"/><ellipse cx="77" cy="57" rx="10" ry="13" fill="#fff"/>
+  <circle cx="48" cy="60" r="4" fill="#203b25"/><circle cx="74" cy="60" r="4" fill="#203b25"/>
+  <path d="M46 82Q61 91 78 80" fill="none" stroke="#25472b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M55 84L59 91 64 84" fill="#fff" stroke="#25472b" stroke-width="1"/>
+  <circle cx="31" cy="73" r="5" fill="#b4f59b"/><path d="M88 70l8 5-8 5" fill="none" stroke="#4b9d52" stroke-width="3"/>
+ </svg></div>
+ <div class="zombie z2"><svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+  <path d="M25 76Q12 91 18 119L35 112 43 136 59 116 78 136 83 111 105 119Q111 91 94 75Z" fill="#67c96b" stroke="#b5ff9b" stroke-width="3"/>
+  <path d="M24 65Q16 23 54 15Q96 10 101 54L94 83Q83 103 55 101Q25 97 24 65Z" fill="#8be879" stroke="#d0ffb7" stroke-width="3"/>
+  <ellipse cx="45" cy="57" rx="10" ry="13" fill="#fff"/><ellipse cx="77" cy="57" rx="10" ry="13" fill="#fff"/>
+  <circle cx="48" cy="60" r="4" fill="#203b25"/><circle cx="74" cy="60" r="4" fill="#203b25"/>
+  <path d="M46 82Q61 91 78 80" fill="none" stroke="#25472b" stroke-width="5" stroke-linecap="round"/>
+ </svg></div>
+ <div class="zombie z3"><svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+  <path d="M24 65Q16 23 54 15Q96 10 101 54L94 83Q83 103 55 101Q25 97 24 65Z" fill="#8be879" stroke="#d0ffb7" stroke-width="3"/>
+  <ellipse cx="45" cy="57" rx="10" ry="13" fill="#fff"/><ellipse cx="77" cy="57" rx="10" ry="13" fill="#fff"/>
+  <circle cx="48" cy="60" r="4" fill="#203b25"/><circle cx="74" cy="60" r="4" fill="#203b25"/>
+  <path d="M46 82Q61 91 78 80" fill="none" stroke="#25472b" stroke-width="5" stroke-linecap="round"/>
+ </svg></div>
+</div>
 <div class="wrap">
   <h1>لوحة أكواد BadBoy Kick</h1>
 
@@ -38,8 +132,7 @@ button:disabled{opacity:.5}
   <div class="card" id="loginCard">
     <h2>تسجيل دخول الأدمن</h2>
     <input id="db" type="hidden" value="https://ur-points-default-rtdb.europe-west1.firebasedatabase.app">
-    <label>Web API Key (من إعدادات مشروع Firebase)</label>
-    <input id="key" dir="ltr" placeholder="AIza...">
+    <input id="key" type="hidden" value="AIzaSyDvSp9cDvZSECY0hiaxSXtOpvIK33tI4tc">
     <label>إيميل الأدمن</label>
     <input id="email" dir="ltr" type="email" autocomplete="username">
     <label>كلمة السر</label>

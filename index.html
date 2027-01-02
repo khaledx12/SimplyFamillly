@@ -29,6 +29,27 @@ button:disabled{opacity:.5}
 .meta{font-size:12px;color:var(--mut);margin:4px 0 8px}.btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{padding:6px 10px;font-size:13px}
 .hide{display:none}.hint{font-size:12px;color:var(--mut)}
 
+
+/* Keep all code action buttons on one line; RTL puts Delete at the far left. */
+.btns{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ direction:rtl;
+ gap:6px;
+ flex-wrap:nowrap;
+ align-items:stretch
+}
+.btns button{
+ min-width:0;
+ width:100%;
+ white-space:nowrap;
+ padding:7px 3px;
+ font-size:clamp(10px,1.15vw,13px)
+}
+@media(max-width:420px){
+ .btns{gap:4px}
+ .btns button{font-size:10px;padding:7px 1px}
+}
 /* Bright playful zombie-cartoon game theme */
 :root{
  --bg:#8ce8d0;--card:#f5fff0;--line:#245b50;--fg:#173b36;
